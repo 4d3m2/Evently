@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Create an account - Evently{% endblock %}
+
+{% block body %}
+    <h1>Create an account</h1>
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.fullName) }}
+        {{ form_row(form.email) }}
+        {{ form_row(form.plainPassword) }}
+        <button type="submit">Create account</button>
+    {{ form_end(form) }}
+
+    <p>Already registered? <a href="{{ path('app_login') }}">Log in</a></p>
+{% endblock %}
