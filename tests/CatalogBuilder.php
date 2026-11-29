@@ -3,7 +3,9 @@
 namespace App\Tests;
 
 use App\Entity\Event;
+use App\Entity\Reservation;
 use App\Entity\TicketType;
+use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventCategory;
 
@@ -43,5 +45,18 @@ final class CatalogBuilder
         $event->addTicketType($ticketType);
 
         return $ticketType;
+    }
+
+    public static function user(string $email = 'alice@example.com'): User
+    {
+        return (new User())
+            ->setEmail($email)
+            ->setFullName('Alice Martin')
+            ->setPassword('not-a-real-hash');
+    }
+
+    public static function reservation(User $user, TicketType $ticketType, int $quantity = 2): Reservation
+    {
+        return new Reservation($user, $ticketType, $quantity);
     }
 }
