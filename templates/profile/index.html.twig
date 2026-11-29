@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My profile - Evently{% endblock %}
+
+{% block body %}
+    <h1>My profile</h1>
+    <p>{{ app.user.fullName }} ({{ app.user.userIdentifier }})</p>
+{% endblock %}
