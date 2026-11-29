@@ -51,14 +51,14 @@ abstract class WebDatabaseTestCase extends WebTestCase
     /**
      * @param list<string> $roles
      */
-    protected function createUser(string $email, array $roles = [], bool $active = true): User
+    protected function createUser(string $email, array $roles = [], bool $active = true, string $fullName = 'Test User'): User
     {
         $hasher = static::getContainer()->get('test.password_hasher');
         self::assertInstanceOf(UserPasswordHasherInterface::class, $hasher);
 
         $user = (new User())
             ->setEmail($email)
-            ->setFullName('Test User')
+            ->setFullName($fullName)
             ->setRoles($roles)
             ->setActive($active);
         $user->setPassword($hasher->hashPassword($user, self::PASSWORD));
