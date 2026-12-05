@@ -46,8 +46,9 @@ class Event
     #[ORM\Column(type: Types::STRING, length: 20, enumType: EventStatus::class)]
     private EventStatus $status = EventStatus::Draft;
 
-    #[ORM\Column(type: Types::STRING, length: 30, enumType: EventCategory::class)]
-    private EventCategory $category = EventCategory::Conference;
+    #[ORM\Column(type: Types::STRING, length: 30, nullable: false, enumType: EventCategory::class)]
+    #[Assert\NotNull]
+    private ?EventCategory $category = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -156,12 +157,12 @@ class Event
         return $this;
     }
 
-    public function getCategory(): EventCategory
+    public function getCategory(): ?EventCategory
     {
         return $this->category;
     }
 
-    public function setCategory(EventCategory $category): static
+    public function setCategory(?EventCategory $category): static
     {
         $this->category = $category;
 

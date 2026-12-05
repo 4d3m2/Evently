@@ -8,6 +8,7 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     app.check_breached_passwords: true
+    app.display_timezone: 'UTC'
 
 services:
     # default configuration for services in *this* file
@@ -25,6 +26,7 @@ services:
 when@test:
     parameters:
         app.check_breached_passwords: false
+        app.display_timezone: 'UTC'
     services:
         test.password_hasher:
             alias: Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface
