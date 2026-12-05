@@ -6,3 +6,4 @@ composer.json
 composer.lock
 symfony.lock
 package-lock.json
+assets/vendor/
