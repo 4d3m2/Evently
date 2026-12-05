@@ -1,0 +1,6 @@
+{{ form_start(form) }}
+    {{ form_errors(form) }}
+    {{ form_widget(form) }}
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-link" href="{{ path('admin_event_index') }}">Cancel</a>
+{{ form_end(form) }}

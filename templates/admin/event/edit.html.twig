@@ -1,0 +1,40 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Edit event - Evently admin{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Edit event</h1>
+        {% if event.published %}
+            <span class="badge text-bg-success">Published</span>
+        {% else %}
+            <span class="badge text-bg-secondary">Draft</span>
+        {% endif %}
+    </div>
+
+    {{ include('admin/event/_form.html.twig') }}
+
+    <hr class="my-4">
+    <h2 class="h5">Visibility</h2>
+    {% if event.published %}
+        <p class="text-muted">Visitors can see this event and reserve tickets.</p>
+        <form method="post" action="{{ path('admin_event_unpublish', {id: event.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('unpublish_event_' ~ event.id) }}">
+            <button type="submit" class="btn btn-outline-secondary">Unpublish</button>
+        </form>
+    {% else %}
+        <p class="text-muted">This event is a draft: visitors cannot see it.</p>
+        <form method="post" action="{{ path('admin_event_publish', {id: event.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('publish_event_' ~ event.id) }}">
+            <button type="submit" class="btn btn-success">Publish</button>
+        </form>
+    {% endif %}
+
+    <hr class="my-4">
+    <h2 class="h5 text-danger">Danger zone</h2>
+    <form method="post" action="{{ path('admin_event_delete', {id: event.id}) }}"
+          data-confirm="Delete this event and its ticket types? This cannot be undone.">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete_event_' ~ event.id) }}">
+        <button type="submit" class="btn btn-outline-danger">Delete</button>
+    </form>
+{% endblock %}
