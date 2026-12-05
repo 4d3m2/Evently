@@ -1,0 +1,18 @@
+{# Expects: page, pages, route #}
+{% if pages > 1 %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ page <= 1 ? 'disabled' }}">
+                <a class="page-link" href="{{ path(route, {page: page - 1}) }}">Previous</a>
+            </li>
+            {% for number in 1..pages %}
+                <li class="page-item {{ number == page ? 'active' }}">
+                    <a class="page-link" href="{{ path(route, {page: number}) }}">{{ number }}</a>
+                </li>
+            {% endfor %}
+            <li class="page-item {{ page >= pages ? 'disabled' }}">
+                <a class="page-link" href="{{ path(route, {page: page + 1}) }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+{% endif %}

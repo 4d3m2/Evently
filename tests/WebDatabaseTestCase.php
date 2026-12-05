@@ -69,6 +69,14 @@ abstract class WebDatabaseTestCase extends WebTestCase
         return $user;
     }
 
+    protected function loginAsAdmin(): User
+    {
+        $admin = $this->createUser('admin@example.com', ['ROLE_ADMIN']);
+        $this->client->loginUser($admin);
+
+        return $admin;
+    }
+
     /** Fills in and submits the real login form (including its hidden CSRF token). */
     protected function submitLoginForm(string $email, string $password): void
     {
