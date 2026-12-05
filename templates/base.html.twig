@@ -4,21 +4,53 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Evently{% endblock %}</title>
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}{{ importmap('app') }}{% endblock %}
     </head>
-    <body>
-        <nav>
-            <a href="{{ path('app_home') }}">Evently</a>
-            {% if app.user %}
-                <a href="{{ path('app_profile') }}">{{ app.user.fullName }}</a>
-                <a href="{{ logout_path() }}">Log out</a>
-            {% else %}
-                <a href="{{ path('app_login') }}">Log in</a>
-                <a href="{{ path('app_register') }}">Register</a>
-            {% endif %}
-        </nav>
-        <main>
+    <body class="d-flex flex-column min-vh-100">
+        {% block navbar %}
+            <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom">
+                <div class="container">
+                    <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">Evently</a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#mainNav" aria-controls="mainNav"
+                            aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="mainNav">
+                        <ul class="navbar-nav ms-auto">
+                            {% if app.user %}
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link" href="{{ path('admin_dashboard') }}">Administration</a>
+                                    </li>
+                                {% endif %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ path('app_profile') }}">{{ app.user.fullName }}</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ logout_path() }}">Log out</a>
+                                </li>
+                            {% else %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ path('app_login') }}">Log in</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ path('app_register') }}">Register</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        {% endblock %}
+
+        <main class="container py-4 flex-grow-1">
             {% for message in app.flashes('success') %}
-                <div role="status">{{ message }}</div>
+                <div class="alert alert-success" role="status">{{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('error') %}
+                <div class="alert alert-danger" role="alert">{{ message }}</div>
             {% endfor %}
             {% block body %}{% endblock %}
         </main>
