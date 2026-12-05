@@ -1,0 +1,16 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Edit venue - Evently admin{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-4">Edit venue</h1>
+    {{ include('admin/venue/_form.html.twig') }}
+
+    <hr class="my-4">
+    <h2 class="h5 text-danger">Danger zone</h2>
+    <form method="post" action="{{ path('admin_venue_delete', {id: venue.id}) }}"
+          data-confirm="Delete this venue? This cannot be undone.">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete_venue_' ~ venue.id) }}">
+        <button type="submit" class="btn btn-outline-danger">Delete</button>
+    </form>
+{% endblock %}
