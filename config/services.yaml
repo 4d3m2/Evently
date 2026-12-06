@@ -9,6 +9,7 @@
 parameters:
     app.check_breached_passwords: true
     app.display_timezone: 'UTC'
+    app.poster_directory: '%kernel.project_dir%/public/uploads/posters'
 
 services:
     # default configuration for services in *this* file
@@ -27,6 +28,7 @@ when@test:
     parameters:
         app.check_breached_passwords: false
         app.display_timezone: 'UTC'
+        app.poster_directory: '%kernel.project_dir%/var/test-uploads/posters'
     services:
         test.password_hasher:
             alias: Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface

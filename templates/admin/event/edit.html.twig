@@ -12,6 +12,15 @@
         {% endif %}
     </div>
 
+    {% if event.posterFilename %}
+        <div class="row mb-3">
+            <div class="col-6 col-md-3">
+                <img src="/uploads/posters/{{ event.posterFilename }}" alt="Current poster of {{ event.title }}"
+                     class="img-fluid rounded border">
+            </div>
+        </div>
+    {% endif %}
+
     {{ include('admin/event/_form.html.twig') }}
 
     <hr class="my-4">
