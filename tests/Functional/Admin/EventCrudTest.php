@@ -35,7 +35,9 @@ class EventCrudTest extends WebDatabaseTestCase
     public function testTheListShowsEachEventsStatus(): void
     {
         $venue = $this->createVenue();
-        $this->createEvent($venue, 'Live Event')->publish();
+        $live = $this->createEvent($venue, 'Live Event');
+        $this->addTicketType($live);
+        $live->publish();
         $this->createEvent($venue, 'Hidden Event');
         $this->entityManager->flush();
 
@@ -175,7 +177,10 @@ class EventCrudTest extends WebDatabaseTestCase
 
     public function testAnAdminCanPublishAndThenUnpublishAnEvent(): void
     {
-        $id = $this->createEvent($this->createVenue())->getId();
+        $event = $this->createEvent($this->createVenue());
+        $id = $event->getId();
+        $this->addTicketType($event);
+        $this->entityManager->clear(); // the request must load everything from the database
 
         $crawler = $this->client->request('GET', "/admin/events/{$id}/edit");
         $this->client->submit($crawler->selectButton('Publish')->form());
@@ -273,6 +278,50 @@ class EventCrudTest extends WebDatabaseTestCase
         self::assertNotNull($this->entityManager->find(Event::class, $id));
     }
 
+    public function testPublishingFailsIfTheLastTicketTypeDisappearedAfterThePageWasLoaded(): void
+    {
+        $event = $this->createEvent($this->createVenue());
+        $ticketTypeId = $this->addTicketType($event)->getId();
+        $id = $event->getId();
+        $this->entityManager->clear();
+
+        $crawler = $this->client->request('GET', "/admin/events/{$id}/edit");
+        $form = $crawler->selectButton('Publish')->form();
+
+        // Someone else deletes the ticket type between loading the page and clicking Publish.
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM ticket_type WHERE id = ?', [$ticketTypeId]);
+        $this->entityManager->clear();
+
+        $this->client->submit($form);
+        self::assertResponseRedirects("/admin/events/{$id}/edit");
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('[role="alert"]', 'at least one ticket type');
+        $this->entityManager->clear();
+        self::assertFalse($this->entityManager->find(Event::class, $id)?->isPublished());
+    }
+
+    public function testAnEventCannotMoveToAVenueTooSmallForItsTicketTypes(): void
+    {
+        $bigVenue = $this->createVenue('Big Hall');
+        $smallVenue = $this->createVenue('Small Room');
+        $smallVenue->setCapacity(200);
+        $event = $this->createEvent($bigVenue);
+        $this->addTicketType($event, 300);
+        $id = $event->getId();
+        $bigVenueId = $bigVenue->getId();
+        $smallVenueId = $smallVenue->getId();
+        $this->entityManager->clear();
+
+        $crawler = $this->client->request('GET', "/admin/events/{$id}/edit");
+        $this->client->submit($crawler->selectButton('Save')->form(['event[venue]' => (string) $smallVenueId]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'already add up to 300');
+        $this->entityManager->clear();
+        self::assertSame($bigVenueId, $this->entityManager->find(Event::class, $id)?->getVenue()?->getId());
+    }
+
     private function createVenue(string $name = 'Main Hall'): Venue
     {
         $venue = CatalogBuilder::venue($name);
@@ -292,6 +341,15 @@ class EventCrudTest extends WebDatabaseTestCase
         $this->entityManager->flush();
 
         return $event;
+    }
+
+    private function addTicketType(Event $event, int $capacity = 100): TicketType
+    {
+        $ticketType = CatalogBuilder::ticketType($event)->setCapacity($capacity);
+        $this->entityManager->persist($ticketType);
+        $this->entityManager->flush();
+
+        return $ticketType;
     }
 
     /**

@@ -82,6 +82,12 @@ class EventController extends AbstractController
     {
         $this->assertValidCsrfToken($request, 'publish_event_'.$event->getId());
 
+        if (!$event->canBePublished()) {
+            $this->addFlash('error', 'Add at least one ticket type before publishing this event.');
+
+            return $this->redirectToRoute('admin_event_edit', ['id' => $event->getId()]);
+        }
+
         $event->publish();
         $entityManager->flush();
 

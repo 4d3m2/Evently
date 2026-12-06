@@ -35,8 +35,11 @@ class CatalogPersistenceTest extends DatabaseTestCase
     public function testStatusAndCategoryAreStoredAsPlainStrings(): void
     {
         $venue = CatalogBuilder::venue();
-        $this->persistAll($venue, CatalogBuilder::event($venue)->publish());
+        $event = CatalogBuilder::event($venue);
+        $this->persistAll($venue, $event, CatalogBuilder::ticketType($event));
 
+        $event->publish();
+        $this->entityManager->flush();
         $row = $this->entityManager->getConnection()->fetchAssociative('SELECT status, category FROM event');
 
         self::assertSame(['status' => 'published', 'category' => 'cybersecurity'], $row);

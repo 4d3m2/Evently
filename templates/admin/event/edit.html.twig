@@ -15,6 +15,39 @@
     {{ include('admin/event/_form.html.twig') }}
 
     <hr class="my-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Ticket types</h2>
+        <a class="btn btn-sm btn-primary" href="{{ path('admin_ticket_type_new', {id: event.id}) }}">Add ticket type</a>
+    </div>
+    <p class="text-muted small">{{ event.allocatedCapacity }} of {{ event.venue.capacity }} venue places allocated.</p>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">Places</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticketType in event.ticketTypes %}
+                    <tr>
+                        <td>{{ ticketType.name }}</td>
+                        <td class="text-end">{{ ticketType.priceInCents ? (ticketType.priceInCents / 100)|number_format(2) : 'Free' }}</td>
+                        <td class="text-end">{{ ticketType.capacity }}</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_ticket_type_edit', {id: ticketType.id}) }}">Edit</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-muted">No ticket types yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <hr class="my-4">
     <h2 class="h5">Visibility</h2>
     {% if event.published %}
         <p class="text-muted">Visitors can see this event and reserve tickets.</p>
@@ -22,12 +55,15 @@
             <input type="hidden" name="_token" value="{{ csrf_token('unpublish_event_' ~ event.id) }}">
             <button type="submit" class="btn btn-outline-secondary">Unpublish</button>
         </form>
-    {% else %}
+    {% elseif event.canBePublished %}
         <p class="text-muted">This event is a draft: visitors cannot see it.</p>
         <form method="post" action="{{ path('admin_event_publish', {id: event.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('publish_event_' ~ event.id) }}">
             <button type="submit" class="btn btn-success">Publish</button>
         </form>
+    {% else %}
+        <p class="text-muted">This event is a draft. Add at least one ticket type before publishing it.</p>
+        <button type="button" class="btn btn-success" disabled>Publish</button>
     {% endif %}
 
     <hr class="my-4">

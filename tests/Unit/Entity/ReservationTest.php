@@ -71,6 +71,13 @@ class ReservationTest extends TestCase
         $reservation->cancel();
     }
 
+    public function testAReservationCannotBeMadeForATicketTypeThatHasNoPrice(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new Reservation(new User(), new TicketType(), 1);
+    }
+
     private function reservation(int $quantity = 2, int $priceInCents = 2500): Reservation
     {
         return new Reservation(new User(), (new TicketType())->setPriceInCents($priceInCents), $quantity);

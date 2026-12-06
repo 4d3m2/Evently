@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Enum\EventCategory;
 use App\Enum\EventStatus;
 use App\Repository\EventRepository;
+use App\Validator\CapacityFitsVenue;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -13,6 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ORM\Index(name: 'idx_event_status_start_at', columns: ['status', 'start_at'])]
+#[CapacityFitsVenue]
 class Event
 {
     #[ORM\Id]
@@ -60,6 +62,7 @@ class Event
 
     /** @var Collection<int, TicketType> */
     #[ORM\OneToMany(targetEntity: TicketType::class, mappedBy: 'event')]
+    #[ORM\OrderBy(['name' => 'ASC'])]
     private Collection $ticketTypes;
 
     public function __construct()
@@ -145,6 +148,10 @@ class Event
 
     public function publish(): static
     {
+        if (!$this->canBePublished()) {
+            throw new \LogicException('An event needs at least one ticket type before it can be published.');
+        }
+
         $this->status = EventStatus::Published;
 
         return $this;
@@ -209,5 +216,28 @@ class Event
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
         return null !== $this->startAt && $this->startAt <= $now;
+    }
+
+    public function canBePublished(): bool
+    {
+        return !$this->ticketTypes->isEmpty();
+    }
+
+    /**
+     * Total number of places given to ticket types, optionally ignoring one of them.
+     *
+     * The ignored one is compared by object identity (not by id), because a ticket type that
+     * is not saved yet has no id.
+     */
+    public function getAllocatedCapacity(?TicketType $except = null): int
+    {
+        $total = 0;
+        foreach ($this->ticketTypes as $ticketType) {
+            if ($ticketType !== $except) {
+                $total += $ticketType->getCapacity();
+            }
+        }
+
+        return $total;
     }
 }

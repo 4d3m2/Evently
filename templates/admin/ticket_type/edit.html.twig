@@ -1,0 +1,17 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Edit ticket type - Evently admin{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-1">Edit ticket type</h1>
+    <p class="text-muted">For the event "{{ event.title }}".</p>
+    {{ include('admin/ticket_type/_form.html.twig') }}
+
+    <hr class="my-4">
+    <h2 class="h5 text-danger">Danger zone</h2>
+    <form method="post" action="{{ path('admin_ticket_type_delete', {id: ticketType.id}) }}"
+          data-confirm="Delete this ticket type? This cannot be undone.">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete_ticket_type_' ~ ticketType.id) }}">
+        <button type="submit" class="btn btn-outline-danger">Delete</button>
+    </form>
+{% endblock %}
