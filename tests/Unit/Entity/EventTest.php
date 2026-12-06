@@ -18,15 +18,44 @@ class EventTest extends TestCase
         self::assertNull($event->getPosterFilename());
     }
 
-    public function testEventCanBePublishedAndUnpublished(): void
+    public function testAnEventWithTicketTypesCanBePublishedAndUnpublished(): void
     {
-        $event = new Event();
+        $event = (new Event())->addTicketType(new TicketType());
 
         $event->publish();
         self::assertTrue($event->isPublished());
 
         $event->unpublish();
         self::assertFalse($event->isPublished());
+    }
+
+    public function testAnEventWithoutTicketTypesCannotBePublished(): void
+    {
+        $event = new Event();
+
+        $this->expectException(\LogicException::class);
+        $event->publish();
+    }
+
+    public function testAnEventCanBePublishedOnlyWhenItHasTicketTypes(): void
+    {
+        $event = new Event();
+        self::assertFalse($event->canBePublished());
+
+        $event->addTicketType(new TicketType());
+        self::assertTrue($event->canBePublished());
+    }
+
+    public function testAllocatedCapacitySumsTheTicketTypesAndCanIgnoreOne(): void
+    {
+        $event = new Event();
+        $middle = (new TicketType())->setCapacity(20);
+        $event->addTicketType((new TicketType())->setCapacity(10))
+            ->addTicketType($middle)
+            ->addTicketType((new TicketType())->setCapacity(30));
+
+        self::assertSame(60, $event->getAllocatedCapacity());
+        self::assertSame(40, $event->getAllocatedCapacity($middle));
     }
 
     public function testCreatedAtIsInUtc(): void
