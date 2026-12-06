@@ -54,7 +54,8 @@ class Reservation
         $this->user = $user;
         $this->ticketType = $ticketType;
         $this->quantity = $quantity;
-        $this->unitPriceInCents = $ticketType->getPriceInCents();
+        $this->unitPriceInCents = $ticketType->getPriceInCents()
+            ?? throw new \LogicException('Cannot reserve a ticket type that has no price.');
         $this->reference = strtoupper(bin2hex(random_bytes(8)));
         $this->createdAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
