@@ -7,10 +7,13 @@ use App\Entity\User;
 use App\Form\EventType;
 use App\Repository\EventRepository;
 use App\Repository\ReservationRepository;
+use App\Service\PosterStorage;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,8 +25,10 @@ class EventController extends AbstractController
 {
     private const PER_PAGE = 10;
 
-    public function __construct(private readonly LoggerInterface $logger)
-    {
+    public function __construct(
+        private readonly LoggerInterface $logger,
+        private readonly PosterStorage $posters,
+    ) {
     }
 
     #[Route('', name: 'admin_event_index', methods: ['GET'])]
@@ -47,8 +52,18 @@ class EventController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($event);
-            $entityManager->flush();
+            // The file is stored only after ALL validation passed, so a rejected form leaves nothing behind.
+            $newPoster = $this->storeUploadedPoster($form);
+            $event->setPosterFilename($newPoster);
+
+            try {
+                $entityManager->persist($event);
+                $entityManager->flush();
+            } catch (\Throwable $exception) {
+                $this->posters->delete($newPoster);
+
+                throw $exception;
+            }
 
             $this->audit('Event created', $event->getId());
             $this->addFlash('success', 'Event created as a draft.');
@@ -66,7 +81,27 @@ class EventController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $oldPoster = $event->getPosterFilename();
+            $newPoster = $this->storeUploadedPoster($form);
+
+            if (null !== $newPoster) {
+                $event->setPosterFilename($newPoster);
+            } elseif ($form->has('removePoster') && true === $form->get('removePoster')->getData()) {
+                $event->setPosterFilename(null);
+            }
+
+            try {
+                $entityManager->flush();
+            } catch (\Throwable $exception) {
+                $this->posters->delete($newPoster);
+
+                throw $exception;
+            }
+
+            // The database no longer references the old file, so it is safe to remove it now.
+            if (null !== $oldPoster && $oldPoster !== $event->getPosterFilename()) {
+                $this->posters->delete($oldPoster);
+            }
 
             $this->audit('Event updated', $event->getId());
             $this->addFlash('success', 'Event updated.');
@@ -120,6 +155,7 @@ class EventController extends AbstractController
     ): Response {
         $this->assertValidCsrfToken($request, 'delete_event_'.$event->getId());
         $eventId = $event->getId();
+        $posterFilename = $event->getPosterFilename();
 
         // Friendly pre-check. The RESTRICT rule on reservations remains the real guarantee.
         if ($reservations->countForEvent($event) > 0) {
@@ -138,10 +174,18 @@ class EventController extends AbstractController
             return $this->redirectToRoute('admin_event_index');
         }
 
+        $this->posters->delete($posterFilename);
         $this->audit('Event deleted', $eventId);
         $this->addFlash('success', 'Event deleted.');
 
         return $this->redirectToRoute('admin_event_index');
+    }
+
+    private function storeUploadedPoster(FormInterface $form): ?string
+    {
+        $upload = $form->get('poster')->getData();
+
+        return $upload instanceof UploadedFile ? $this->posters->store($upload) : null;
     }
 
     private function assertValidCsrfToken(Request $request, string $tokenId): void
