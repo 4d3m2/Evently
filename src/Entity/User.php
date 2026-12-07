@@ -6,6 +6,7 @@ use App\Repository\UserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -14,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'app_user')]
 #[ORM\UniqueConstraint(name: 'UNIQ_APP_USER_EMAIL', fields: ['email'])]
 #[UniqueEntity(fields: ['email'], message: 'This email address is already registered.')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -140,6 +141,43 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /**
+     * Called on every request. $this is the copy restored from the session and $user was just
+     * reloaded from the database. Returning false ends the session.
+     *
+     * Implementing this interface replaces Symfony's own comparison, so the identifier,
+     * password and roles checks are repeated here, plus the one Symfony cannot know about.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        if (!$user instanceof self) {
+            return false;
+        }
+
+        // A deactivated account loses its open sessions at once, not only the ability to log in again.
+        if (!$user->isActive) {
+            return false;
+        }
+
+        if ($this->email !== $user->email) {
+            return false;
+        }
+
+        // The session holds only a checksum of the password hash (see __serialize()), so a
+        // changed password ends every open session.
+        if ($this->password !== $user->password && $this->password !== hash('crc32c', $user->password)) {
+            return false;
+        }
+
+        // Role changes (for example removing ROLE_ADMIN) also take effect immediately.
+        $mine = $this->getRoles();
+        $theirs = $user->getRoles();
+        sort($mine);
+        sort($theirs);
+
+        return $mine === $theirs;
     }
 
     /**
