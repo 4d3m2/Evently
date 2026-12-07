@@ -1,6 +1,21 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Evently - discover and reserve events{% endblock %}
+
 {% block body %}
-    <h1>Welcome to Evently</h1>
-    <p>Discover and reserve events.</p>
+    <section class="bg-body-tertiary border rounded-3 p-4 p-md-5 mb-5">
+        <h1 class="display-5 fw-bold">Find your next event</h1>
+        <p class="lead mb-0">Conferences, workshops and training sessions in one place. Browse what is coming up and reserve your place.</p>
+    </section>
+
+    <h2 class="h4 mb-3">Upcoming events</h2>
+    {% if events is empty %}
+        <p class="text-muted">No upcoming events yet. Please check back soon.</p>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for event in events %}
+                {% include '_partials/event_card.html.twig' with {event: event} only %}
+            {% endfor %}
+        </div>
+    {% endif %}
 {% endblock %}
