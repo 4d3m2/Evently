@@ -54,5 +54,12 @@
             {% endfor %}
             {% block body %}{% endblock %}
         </main>
+
+        {% block footer %}
+            <footer class="border-top py-3 mt-auto">
+                <div class="container text-muted small">&copy; {{ 'now'|date('Y') }} Evently</div>
+            </footer>
+        {% endblock %}
+
     </body>
 </html>
