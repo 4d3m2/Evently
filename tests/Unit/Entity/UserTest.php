@@ -4,6 +4,7 @@ namespace App\Tests\Unit\Entity;
 
 use App\Entity\User;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 class UserTest extends TestCase
 {
@@ -51,5 +52,55 @@ class UserTest extends TestCase
         $serialized = serialize($user);
 
         self::assertStringNotContainsString($hash, $serialized);
+    }
+
+    public function testASessionCopyOfTheUserIsEqualToTheReloadedUser(): void
+    {
+        $sessionCopy = unserialize(serialize($this->userWithPasswordHash('hash-one')));
+
+        self::assertInstanceOf(User::class, $sessionCopy);
+        self::assertTrue($sessionCopy->isEqualTo($this->userWithPasswordHash('hash-one')));
+    }
+
+    public function testASessionCopyIsNotEqualToADeactivatedAccount(): void
+    {
+        $sessionCopy = unserialize(serialize($this->userWithPasswordHash('hash-one')));
+
+        self::assertInstanceOf(User::class, $sessionCopy);
+        self::assertFalse($sessionCopy->isEqualTo($this->userWithPasswordHash('hash-one')->setActive(false)));
+    }
+
+    public function testASessionCopyIsNotEqualWhenThePasswordChanged(): void
+    {
+        $sessionCopy = unserialize(serialize($this->userWithPasswordHash('hash-one')));
+
+        self::assertInstanceOf(User::class, $sessionCopy);
+        self::assertFalse($sessionCopy->isEqualTo($this->userWithPasswordHash('hash-two')));
+    }
+
+    public function testASessionCopyIsNotEqualWhenTheRolesChanged(): void
+    {
+        $sessionCopy = unserialize(serialize($this->userWithPasswordHash('hash-one')->setRoles(['ROLE_ADMIN'])));
+
+        self::assertInstanceOf(User::class, $sessionCopy);
+        self::assertFalse($sessionCopy->isEqualTo($this->userWithPasswordHash('hash-one')));
+    }
+
+    public function testASessionCopyIsNotEqualToAnotherEmailAddress(): void
+    {
+        $sessionCopy = unserialize(serialize($this->userWithPasswordHash('hash-one')));
+
+        self::assertInstanceOf(User::class, $sessionCopy);
+        self::assertFalse($sessionCopy->isEqualTo($this->userWithPasswordHash('hash-one', 'bob@example.com')));
+    }
+
+    public function testAUserOfAnotherClassIsNeverEqual(): void
+    {
+        self::assertFalse($this->userWithPasswordHash('hash-one')->isEqualTo(new InMemoryUser('alice@example.com', null)));
+    }
+
+    private function userWithPasswordHash(string $hash, string $email = 'alice@example.com'): User
+    {
+        return (new User())->setEmail($email)->setFullName('Alice Martin')->setPassword($hash);
     }
 }
