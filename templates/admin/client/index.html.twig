@@ -1,0 +1,63 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Clients - Evently admin{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-3">Clients</h1>
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Registered</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td>{{ client.fullName }}</td>
+                        <td>{{ client.email }}</td>
+                        <td>
+                            {% if 'ROLE_ADMIN' in client.roles %}
+                                <span class="badge text-bg-dark">Administrator</span>
+                            {% else %}
+                                <span class="badge text-bg-light border">Client</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.createdAt|date('Y-m-d') }}</td>
+                        <td>
+                            {% if client.active %}
+                                <span class="badge text-bg-success">Active</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if 'ROLE_ADMIN' in client.roles %}
+                                <span class="text-muted small">Managed from the console</span>
+                            {% elseif client.active %}
+                                <form method="post" action="{{ path('admin_client_deactivate', {id: client.id}) }}"
+                                      data-confirm="Deactivate this account? The user will be logged out and unable to log in.">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('deactivate_client_' ~ client.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{{ path('admin_client_activate', {id: client.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('activate_client_' ~ client.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include 'admin/_pagination.html.twig' with {route: 'admin_client_index'} %}
+{% endblock %}
