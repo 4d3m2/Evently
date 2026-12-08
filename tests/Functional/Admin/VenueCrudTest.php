@@ -188,6 +188,15 @@ class VenueCrudTest extends WebDatabaseTestCase
         self::assertNotNull($this->entityManager->find(Venue::class, $id));
     }
 
+    public function testAbsurdPageNumbersNeverCauseAnError(): void
+    {
+        foreach (['abc', '-1', '99999999999999999999', '9223372036854775807'] as $page) {
+            $this->client->request('GET', '/admin/venues?page='.$page);
+
+            self::assertResponseIsSuccessful("page={$page} must not cause an error.");
+        }
+    }
+
     private function createVenue(string $name = 'Main Hall'): Venue
     {
         $venue = CatalogBuilder::venue($name);
