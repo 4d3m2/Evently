@@ -40,7 +40,7 @@ class ClientController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/deactivate', name: 'admin_client_deactivate', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/deactivate', name: 'admin_client_deactivate', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function deactivate(Request $request, User $user, EntityManagerInterface $entityManager): Response
     {
         $this->assertValidCsrfToken($request, 'deactivate_client_'.$user->getId());
@@ -61,7 +61,7 @@ class ClientController extends AbstractController
         return $this->redirectToRoute('admin_client_index');
     }
 
-    #[Route('/{id}/activate', name: 'admin_client_activate', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/activate', name: 'admin_client_activate', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function activate(Request $request, User $user, EntityManagerInterface $entityManager): Response
     {
         $this->assertValidCsrfToken($request, 'activate_client_'.$user->getId());
