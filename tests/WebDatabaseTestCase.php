@@ -25,7 +25,7 @@ abstract class WebDatabaseTestCase extends WebTestCase
 
         // A random client IP per test: login throttling counts attempts per IP, so tests
         // (and repeated test runs) must not share counters.
-        $this->client = static::createClient([], [
+        $this->client = static::createClient($this->kernelOptions(), [
             'REMOTE_ADDR' => \sprintf('10.%d.%d.%d', random_int(0, 255), random_int(0, 255), random_int(1, 254)),
         ]);
         // Keep one kernel (and one database connection) for all requests of a test.
@@ -94,5 +94,16 @@ abstract class WebDatabaseTestCase extends WebTestCase
         $this->client->request('GET', '/profile');
 
         return $this->client->getResponse()->isSuccessful();
+    }
+
+    /**
+     * Options for the test kernel. A test class can override this, for example to run without
+     * debug mode, as production does.
+     *
+     * @return array<string, mixed>
+     */
+    protected function kernelOptions(): array
+    {
+        return [];
     }
 }
