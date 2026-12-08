@@ -75,7 +75,7 @@ class EventController extends AbstractController
         return $this->render('admin/event/new.html.twig', ['form' => $form]);
     }
 
-    #[Route('/{id}/edit', name: 'admin_event_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'admin_event_edit', requirements: ['id' => '\d{1,9}'], methods: ['GET', 'POST'])]
     public function edit(Request $request, Event $event, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(EventType::class, $event);
@@ -113,7 +113,7 @@ class EventController extends AbstractController
         return $this->render('admin/event/edit.html.twig', ['event' => $event, 'form' => $form]);
     }
 
-    #[Route('/{id}/publish', name: 'admin_event_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/publish', name: 'admin_event_publish', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function publish(Request $request, Event $event, EntityManagerInterface $entityManager): Response
     {
         $this->assertValidCsrfToken($request, 'publish_event_'.$event->getId());
@@ -133,7 +133,7 @@ class EventController extends AbstractController
         return $this->redirectToRoute('admin_event_edit', ['id' => $event->getId()]);
     }
 
-    #[Route('/{id}/unpublish', name: 'admin_event_unpublish', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/unpublish', name: 'admin_event_unpublish', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function unpublish(Request $request, Event $event, EntityManagerInterface $entityManager): Response
     {
         $this->assertValidCsrfToken($request, 'unpublish_event_'.$event->getId());
@@ -147,7 +147,7 @@ class EventController extends AbstractController
         return $this->redirectToRoute('admin_event_edit', ['id' => $event->getId()]);
     }
 
-    #[Route('/{id}/delete', name: 'admin_event_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/delete', name: 'admin_event_delete', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function delete(
         Request $request,
         Event $event,

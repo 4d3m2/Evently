@@ -23,7 +23,7 @@ class TicketTypeController extends AbstractController
     {
     }
 
-    #[Route('/admin/events/{id}/ticket-types/new', name: 'admin_ticket_type_new', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route('/admin/events/{id}/ticket-types/new', name: 'admin_ticket_type_new', requirements: ['id' => '\d{1,9}'], methods: ['GET', 'POST'])]
     public function new(Request $request, Event $event, EntityManagerInterface $entityManager): Response
     {
         $ticketType = (new TicketType())->setEvent($event);
@@ -43,7 +43,7 @@ class TicketTypeController extends AbstractController
         return $this->render('admin/ticket_type/new.html.twig', ['event' => $event, 'form' => $form]);
     }
 
-    #[Route('/admin/ticket-types/{id}/edit', name: 'admin_ticket_type_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route('/admin/ticket-types/{id}/edit', name: 'admin_ticket_type_edit', requirements: ['id' => '\d{1,9}'], methods: ['GET', 'POST'])]
     public function edit(Request $request, TicketType $ticketType, EntityManagerInterface $entityManager): Response
     {
         $event = $this->eventOf($ticketType);
@@ -66,7 +66,7 @@ class TicketTypeController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/ticket-types/{id}/delete', name: 'admin_ticket_type_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/ticket-types/{id}/delete', name: 'admin_ticket_type_delete', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function delete(
         Request $request,
         TicketType $ticketType,

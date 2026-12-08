@@ -53,7 +53,7 @@ class VenueController extends AbstractController
         return $this->render('admin/venue/new.html.twig', ['form' => $form]);
     }
 
-    #[Route('/{id}/edit', name: 'admin_venue_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'admin_venue_edit', requirements: ['id' => '\d{1,9}'], methods: ['GET', 'POST'])]
     public function edit(Request $request, Venue $venue, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(VenueType::class, $venue);
@@ -71,7 +71,7 @@ class VenueController extends AbstractController
     }
 
     /** POST only: a destructive action must never be reachable through a link (GET). */
-    #[Route('/{id}/delete', name: 'admin_venue_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/delete', name: 'admin_venue_delete', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function delete(
         Request $request,
         Venue $venue,

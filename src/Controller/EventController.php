@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Dto\EventFilter;
+use App\Dto\TicketTypeAvailability;
 use App\Form\EventFilterType;
 use App\Repository\EventRepository;
+use App\Repository\ReservationRepository;
 use App\Util\PageNumber;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -52,6 +54,37 @@ class EventController extends AbstractController
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
+        ]);
+    }
+
+    /** {id} has at most 9 digits: anything longer cannot exist and must not reach the database. */
+    #[Route('/events/{id}', name: 'app_event_show', requirements: ['id' => '\d{1,9}'], methods: ['GET'])]
+    public function show(
+        int $id,
+        EventRepository $events,
+        ReservationRepository $reservations,
+        ClockInterface $clock,
+    ): Response {
+        $event = $events->findOneWithDetails($id);
+
+        // A draft and an event that does not exist must look identical to a visitor: a plain 404.
+        // A 403 would confirm that the draft exists. Administrators may preview drafts.
+        if (null === $event || (!$event->isPublished() && !$this->isGranted('ROLE_ADMIN'))) {
+            throw $this->createNotFoundException();
+        }
+
+        $taken = $reservations->confirmedQuantityByTicketType($event);
+        $availability = [];
+        foreach ($event->getTicketTypes() as $ticketType) {
+            $availability[] = new TicketTypeAvailability($ticketType, $taken[(int) $ticketType->getId()] ?? 0);
+        }
+
+        $now = $clock->now()->setTimezone(new \DateTimeZone('UTC'));
+
+        return $this->render('event/show.html.twig', [
+            'event' => $event,
+            'availability' => $availability,
+            'started' => $event->hasStarted($now),
         ]);
     }
 }

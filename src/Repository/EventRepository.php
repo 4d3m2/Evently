@@ -134,6 +134,26 @@ class EventRepository extends ServiceEntityRepository
     }
 
     /**
+     * One event with its venue and its ticket types, loaded by a single query.
+     *
+     * It applies NO visibility rule on purpose: the caller decides who may see a draft.
+     */
+    public function findOneWithDetails(int $id): ?Event
+    {
+        return $this->createQueryBuilder('e')
+            ->addSelect('v', 't')
+            ->join('e.venue', 'v')
+            ->leftJoin('e.ticketTypes', 't')
+            ->where('e.id = :id')
+            ->setParameter('id', $id)
+            ->orderBy('t.priceInCents', 'ASC')
+            ->addOrderBy('t.name', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * THE public visibility rule: visitors only see events that are published and have not
      * started yet. Every public query starts from here, so the rule lives in one place.
      *
