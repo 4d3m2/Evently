@@ -11,7 +11,9 @@
         </div>
         <div class="card-body d-flex flex-column">
             <span class="badge text-bg-primary align-self-start mb-2">{{ event.category.label }}</span>
-            <h3 class="h5 card-title">{{ event.title }}</h3>
+            <h3 class="h5 card-title">
+                <a href="{{ path('app_event_show', {id: event.id}) }}" class="stretched-link text-decoration-none text-reset">{{ event.title }}</a>
+            </h3>
             <p class="card-text text-muted small mb-0">
                 <time datetime="{{ event.startAt|date('c', 'UTC') }}">{{ event.startAt|date('D j M Y, H:i T') }}</time><br>
                 {{ event.venue.name }}, {{ event.venue.city }}

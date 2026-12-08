@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ event.title }} - Evently{% endblock %}
+
+{% block body %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('app_event_index') }}">Events</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+        </ol>
+    </nav>
+
+    {% if not event.published %}
+        <div class="alert alert-warning" role="status">
+            Draft preview: visitors cannot see this page until the event is published.
+        </div>
+    {% endif %}
+    {% if started %}
+        <div class="alert alert-secondary" role="status">This event has already started.</div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            {% if event.posterFilename %}
+                <img src="/uploads/posters/{{ event.posterFilename }}" alt="Poster of {{ event.title }}"
+                     class="img-fluid rounded border mb-4">
+            {% endif %}
+
+            <span class="badge text-bg-primary mb-2">{{ event.category.label }}</span>
+            <h1 class="h2">{{ event.title }}</h1>
+
+            {% set sameDay = event.startAt|date('Y-m-d') == event.endAt|date('Y-m-d') %}
+            <p class="text-muted">
+                <time datetime="{{ event.startAt|date('c', 'UTC') }}">{{ event.startAt|date('l j F Y, H:i') }}</time>
+                &ndash;
+                <time datetime="{{ event.endAt|date('c', 'UTC') }}">{{ sameDay ? event.endAt|date('H:i T') : event.endAt|date('l j F Y, H:i T') }}</time>
+            </p>
+
+            <h2 class="h5 mt-4">About this event</h2>
+            {# nl2br escapes first and then turns line breaks into <br>, so user text stays harmless. #}
+            <p>{{ event.description|nl2br }}</p>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="card mb-4" aria-labelledby="venue-heading">
+                <div class="card-body">
+                    <h2 class="h5" id="venue-heading">Venue</h2>
+                    <p class="mb-1 fw-semibold">{{ event.venue.name }}</p>
+                    <p class="mb-0 text-muted">{{ event.venue.address }}, {{ event.venue.city }}</p>
+                    {% if event.venue.description %}
+                        <p class="small mt-2 mb-0">{{ event.venue.description|nl2br }}</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="card" id="tickets" aria-labelledby="tickets-heading">
+                <div class="card-body pb-0">
+                    <h2 class="h5" id="tickets-heading">Tickets</h2>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for item in availability %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ item.ticketType.name }}</strong>
+                                <span>
+                                    {% if item.ticketType.priceInCents == 0 %}
+                                        Free
+                                    {% else %}
+                                        {{ (item.ticketType.priceInCents / 100)|number_format(2, '.', ' ') }} {{ currency_code }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if item.ticketType.description %}
+                                <div class="small text-muted">{{ item.ticketType.description }}</div>
+                            {% endif %}
+                            <div class="mt-1">
+                                {% if item.soldOut %}
+                                    <span class="badge text-bg-danger">Sold out</span>
+                                {% elseif item.low %}
+                                    <span class="badge text-bg-warning">Only {{ item.remaining }} left</span>
+                                {% else %}
+                                    <span class="badge text-bg-success">Available</span>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item text-muted">No ticket types yet.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </div>
+{% endblock %}

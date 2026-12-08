@@ -3,6 +3,8 @@ twig:
     form_themes: ['bootstrap_5_layout.html.twig']
     date:
         timezone: '%app.display_timezone%'
+    globals:
+        currency_code: '%app.currency_code%'
 
 when@test:
     twig:

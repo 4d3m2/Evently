@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Event;
 use App\Entity\Reservation;
+use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -32,5 +33,35 @@ class ReservationRepository extends ServiceEntityRepository
             ->setParameter('event', $event)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Places already taken in each ticket type of the event: the sum of the CONFIRMED reservations.
+     * Cancelled reservations do not count. A ticket type nobody reserved is simply absent: read it as 0.
+     *
+     * One query for all ticket types (GROUP BY), not one per ticket type.
+     * DISPLAY ONLY: the real overbooking protection comes in the reservation engine.
+     *
+     * @return array<int, int> ticket type id => places taken
+     */
+    public function confirmedQuantityByTicketType(Event $event): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('t.id AS ticketTypeId', 'SUM(r.quantity) AS taken')
+            ->join('r.ticketType', 't')
+            ->where('t.event = :event')
+            ->andWhere('r.status = :status')
+            ->setParameter('event', $event)
+            ->setParameter('status', ReservationStatus::Confirmed->value)
+            ->groupBy('t.id')
+            ->getQuery()
+            ->getArrayResult();
+
+        $taken = [];
+        foreach ($rows as $row) {
+            $taken[(int) $row['ticketTypeId']] = (int) $row['taken'];
+        }
+
+        return $taken;
     }
 }

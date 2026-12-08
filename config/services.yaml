@@ -9,6 +9,7 @@
 parameters:
     app.check_breached_passwords: true
     app.display_timezone: 'UTC'
+    app.currency_code: 'TND'
     app.poster_directory: '%kernel.project_dir%/public/uploads/posters'
 
 services:
@@ -28,6 +29,7 @@ when@test:
     parameters:
         app.check_breached_passwords: false
         app.display_timezone: 'UTC'
+        app.currency_code: 'EUR'
         app.poster_directory: '%kernel.project_dir%/var/test-uploads/posters'
     services:
         test.password_hasher:
