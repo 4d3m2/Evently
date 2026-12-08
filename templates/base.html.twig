@@ -19,6 +19,9 @@
                     </button>
                     <div class="collapse navbar-collapse" id="mainNav">
                         <ul class="navbar-nav ms-auto">
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ path('app_event_index') }}">Events</a>
+                            </li>
                             {% if app.user %}
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <li class="nav-item">

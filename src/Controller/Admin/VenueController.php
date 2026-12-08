@@ -6,6 +6,7 @@ use App\Entity\Venue;
 use App\Form\VenueType;
 use App\Repository\EventRepository;
 use App\Repository\VenueRepository;
+use App\Util\PageNumber;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,7 +24,7 @@ class VenueController extends AbstractController
     #[Route('', name: 'admin_venue_index', methods: ['GET'])]
     public function index(Request $request, VenueRepository $venues): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
+        $page = PageNumber::fromRequest($request);
         $paginator = $venues->paginate($page, self::PER_PAGE);
 
         return $this->render('admin/venue/index.html.twig', [

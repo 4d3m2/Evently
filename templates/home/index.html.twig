@@ -16,6 +16,7 @@
             {% for event in events %}
                 {% include '_partials/event_card.html.twig' with {event: event} only %}
             {% endfor %}
+        <a class="btn btn-outline-primary mt-4" href="{{ path('app_event_index') }}">Browse all events</a>
         </div>
     {% endif %}
 {% endblock %}
