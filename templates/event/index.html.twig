@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Events - Evently{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-4">Events</h1>
+
+    {{ form_start(form, {attr: {class: 'card card-body mb-4', role: 'search'}}) }}
+        {% if not form.vars.valid %}
+            <div class="alert alert-warning" role="alert">
+                Some search options were not valid and were ignored. Showing all upcoming events.
+            </div>
+            {{ form_errors(form) }}
+        {% endif %}
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-6 col-lg-4">{{ form_row(form.q) }}</div>
+            <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.category) }}</div>
+            <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.city) }}</div>
+            <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.from) }}</div>
+            <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.to) }}</div>
+            <div class="col-12 col-md-4 col-lg-3">{{ form_row(form.sort) }}</div>
+            <div class="col-12 col-md-auto mb-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a class="btn btn-link" href="{{ path('app_event_index') }}">Reset</a>
+            </div>
+        </div>
+    {{ form_end(form, {render_rest: false}) }}
+
+    <p class="text-muted" aria-live="polite">{{ total }} {{ total == 1 ? 'event' : 'events' }} found</p>
+
+    {% if total == 0 %}
+        <p>No events match your search. <a href="{{ path('app_event_index') }}">Show all events</a>.</p>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+            {% for event in events %}
+                {% include '_partials/event_card.html.twig' with {event: event} only %}
+            {% endfor %}
+        </div>
+        {% include '_partials/pagination.html.twig' with {route: 'app_event_index', params: app.request.query.all} %}
+    {% endif %}
+{% endblock %}

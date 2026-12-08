@@ -1,17 +1,18 @@
-{# Expects: page, pages, route #}
+{# Expects: page, pages, route. Optional: params, the query parameters to keep (for example the active filters). #}
+{% set keep = params|default({}) %}
 {% if pages > 1 %}
     <nav aria-label="Pagination">
         <ul class="pagination justify-content-center">
             <li class="page-item {{ page <= 1 ? 'disabled' }}">
-                <a class="page-link" href="{{ path(route, {page: page - 1}) }}">Previous</a>
+                <a class="page-link" href="{{ path(route, keep|merge({page: page - 1})) }}">Previous</a>
             </li>
             {% for number in 1..pages %}
                 <li class="page-item {{ number == page ? 'active' }}">
-                    <a class="page-link" href="{{ path(route, {page: number}) }}">{{ number }}</a>
+                    <a class="page-link" href="{{ path(route, keep|merge({page: number})) }}">{{ number }}</a>
                 </li>
             {% endfor %}
             <li class="page-item {{ page >= pages ? 'disabled' }}">
-                <a class="page-link" href="{{ path(route, {page: page + 1}) }}">Next</a>
+                <a class="page-link" href="{{ path(route, keep|merge({page: page + 1})) }}">Next</a>
             </li>
         </ul>
     </nav>

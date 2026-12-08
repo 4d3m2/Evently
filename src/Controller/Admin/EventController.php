@@ -8,6 +8,7 @@ use App\Form\EventType;
 use App\Repository\EventRepository;
 use App\Repository\ReservationRepository;
 use App\Service\PosterStorage;
+use App\Util\PageNumber;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -34,7 +35,7 @@ class EventController extends AbstractController
     #[Route('', name: 'admin_event_index', methods: ['GET'])]
     public function index(Request $request, EventRepository $events): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
+        $page = PageNumber::fromRequest($request);
         $paginator = $events->paginateForAdmin($page, self::PER_PAGE);
 
         return $this->render('admin/event/index.html.twig', [

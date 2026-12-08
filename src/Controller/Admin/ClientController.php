@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Util\PageNumber;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,7 +30,7 @@ class ClientController extends AbstractController
     #[Route('', name: 'admin_client_index', methods: ['GET'])]
     public function index(Request $request, UserRepository $users): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
+        $page = PageNumber::fromRequest($request);
         $paginator = $users->paginate($page, self::PER_PAGE);
 
         return $this->render('admin/client/index.html.twig', [
