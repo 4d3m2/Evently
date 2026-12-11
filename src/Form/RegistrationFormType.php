@@ -60,6 +60,7 @@ class RegistrationFormType extends AbstractType
                 'invalid_message' => 'The password fields must match.',
                 'first_options' => [
                     'label' => 'Password',
+                    'help' => 'At least 12 characters. A long phrase works better than a short complicated password.',
                     'attr' => ['autocomplete' => 'new-password'],
                 ],
                 'second_options' => [
