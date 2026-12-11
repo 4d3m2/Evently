@@ -3,6 +3,44 @@
 {% block title %}My profile - Evently{% endblock %}
 
 {% block body %}
-    <h1>My profile</h1>
-    <p>{{ app.user.fullName }} ({{ app.user.userIdentifier }})</p>
+    <h1 class="h3 mb-4">My profile</h1>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <section class="card" aria-labelledby="account-heading">
+                <div class="card-body">
+                    <h2 class="h5" id="account-heading">Account</h2>
+                    <dl class="row mb-4">
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">{{ app.user.userIdentifier }}</dd>
+                        <dt class="col-sm-4">Member since</dt>
+                        <dd class="col-sm-8">{{ app.user.createdAt|date('j F Y') }}</dd>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <dt class="col-sm-4">Role</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge text-bg-dark">Administrator</span>
+                                <a class="ms-2" href="{{ path('admin_dashboard') }}">Open administration</a>
+                            </dd>
+                        {% endif %}
+                    </dl>
+
+                    {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        {{ form_row(form.fullName) }}
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    {{ form_end(form) }}
+                    <p class="small text-muted mt-3 mb-0">The email address is your login and cannot be changed here.</p>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-6">
+            <section class="card" aria-labelledby="reservations-heading">
+                <div class="card-body">
+                    <h2 class="h5" id="reservations-heading">My reservations</h2>
+                    <p class="text-muted mb-0">You have no reservations yet. <a href="{{ path('app_event_index') }}">Browse events</a>.</p>
+                </div>
+            </section>
+        </div>
+    </div>
 {% endblock %}

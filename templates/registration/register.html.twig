@@ -3,15 +3,25 @@
 {% block title %}Create an account - Evently{% endblock %}
 
 {% block body %}
-    <h1>Create an account</h1>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+            <h1 class="h3 mb-4 text-center">Create an account</h1>
 
-    {{ form_start(form) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.fullName) }}
-        {{ form_row(form.email) }}
-        {{ form_row(form.plainPassword) }}
-        <button type="submit">Create account</button>
-    {{ form_end(form) }}
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        {{ form_row(form.fullName) }}
+                        {{ form_row(form.email) }}
+                        {{ form_row(form.plainPassword) }}
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create account</button>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
 
-    <p>Already registered? <a href="{{ path('app_login') }}">Log in</a></p>
+            <p class="text-center mt-3">Already registered? <a href="{{ path('app_login') }}">Log in</a></p>
+        </div>
+    </div>
 {% endblock %}
