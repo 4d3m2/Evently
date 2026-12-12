@@ -100,6 +100,28 @@ final class ReservationServiceTest extends DatabaseTestCase
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM reservation'));
     }
 
+    public function testTheEntityManagerStaysUsableAfterARejection(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(1);
+        $this->service()->reserve($user, $ticketType, 1);
+
+        $this->assertRejected(ReservationRejection::NotEnoughPlaces, fn () => $this->service()->reserve($user, $ticketType, 1));
+
+        self::assertTrue($this->entityManager->isOpen(), 'A normal rejection must not close the EntityManager.');
+    }
+
+    public function testCapacityIsReadFreshFromTheDatabaseUnderTheLock(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(5);
+        // Another process (an admin) lowers the capacity after we loaded the entity: our copy now says 5, the row says 1.
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE ticket_type SET capacity = 1 WHERE id = ?',
+            [$ticketType->getId()],
+        );
+
+        $this->assertRejected(ReservationRejection::NotEnoughPlaces, fn () => $this->service()->reserve($user, $ticketType, 2));
+    }
+
     /**
      * @return array{User, Event, TicketType}
      */
