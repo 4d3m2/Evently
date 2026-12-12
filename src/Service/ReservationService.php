@@ -8,13 +8,15 @@ use App\Entity\User;
 use App\Enum\ReservationRejection;
 use App\Exception\ReservationRejectedException;
 use App\Repository\ReservationRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The only place where a reservation is created. Controllers must not build Reservation objects.
  *
- * KNOWN LIMITATION (until Step 5.2): check-then-act. Two simultaneous calls can both see the
- * last place as free and both succeed. The locked transaction fixes this.
+ * The capacity check and the insert run in ONE transaction, while holding a write lock on the
+ * ticket type row. Concurrent reservations for the same ticket type queue up behind that lock,
+ * so each one counts the places taken by those before it.
  */
 final readonly class ReservationService
 {
@@ -29,6 +31,7 @@ final readonly class ReservationService
      */
     public function reserve(User $user, TicketType $ticketType, int $quantity, ?\DateTimeImmutable $now = null): Reservation
     {
+        // Checks that need no lock: they depend only on the request and on the event.
         if ($quantity < 1 || $quantity > Reservation::MAX_QUANTITY) {
             throw new ReservationRejectedException(ReservationRejection::InvalidQuantity);
         }
@@ -39,16 +42,29 @@ final readonly class ReservationService
             throw new ReservationRejectedException(ReservationRejection::EventClosed);
         }
 
-        $remaining = $ticketType->getCapacity() - $this->reservations->confirmedQuantityForTicketType($ticketType);
+        // The closure RETURNS a rejection instead of throwing it: an exception inside
+        // wrapInTransaction() would close the EntityManager.
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($user, $ticketType, $quantity): Reservation|ReservationRejection {
+            // SELECT ... FOR UPDATE: wait for any concurrent reservation of this ticket type,
+            // and reload the entity so that capacity is the committed value, not a stale copy.
+            $this->entityManager->refresh($ticketType, LockMode::PESSIMISTIC_WRITE);
 
-        if ($quantity > $remaining) {
-            throw new ReservationRejectedException(ReservationRejection::NotEnoughPlaces);
+            $remaining = $ticketType->getCapacity() - $this->reservations->confirmedQuantityForTicketType($ticketType);
+
+            if ($quantity > $remaining) {
+                return ReservationRejection::NotEnoughPlaces;
+            }
+
+            $reservation = new Reservation($user, $ticketType, $quantity);
+            $this->entityManager->persist($reservation);
+
+            return $reservation; // wrapInTransaction() flushes, then commits, which releases the lock
+        });
+
+        if ($outcome instanceof ReservationRejection) {
+            throw new ReservationRejectedException($outcome);
         }
 
-        $reservation = new Reservation($user, $ticketType, $quantity);
-        $this->entityManager->persist($reservation);
-        $this->entityManager->flush();
-
-        return $reservation;
+        return $outcome;
     }
 }
