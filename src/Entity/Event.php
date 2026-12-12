@@ -218,6 +218,17 @@ class Event
         return null !== $this->startAt && $this->startAt <= $now;
     }
 
+    /**
+     * The single-object version of the public visibility rule (published and not yet started).
+     * Fails closed: an event without a start date is never open.
+     */
+    public function isOpenForReservations(?\DateTimeImmutable $now = null): bool
+    {
+        return EventStatus::Published === $this->status
+            && null !== $this->startAt
+            && !$this->hasStarted($now);
+    }
+
     public function canBePublished(): bool
     {
         return !$this->ticketTypes->isEmpty();
