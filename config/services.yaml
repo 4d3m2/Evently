@@ -35,3 +35,6 @@ when@test:
         test.password_hasher:
             alias: Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface
             public: true
+        test.reservation_service:
+            alias: App\Service\ReservationService
+            public: true
