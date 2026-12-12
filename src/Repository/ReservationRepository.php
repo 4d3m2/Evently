@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Event;
 use App\Entity\Reservation;
+use App\Entity\TicketType;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -63,5 +64,21 @@ class ReservationRepository extends ServiceEntityRepository
         }
 
         return $taken;
+    }
+
+    /**
+     * Places taken in ONE ticket type: the sum of its CONFIRMED reservations (0 if there are none).
+     * COALESCE turns the NULL that SUM() returns on an empty set into 0.
+     */
+    public function confirmedQuantityForTicketType(TicketType $ticketType): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COALESCE(SUM(r.quantity), 0)')
+            ->where('r.ticketType = :ticketType')
+            ->andWhere('r.status = :status')
+            ->setParameter('ticketType', $ticketType)
+            ->setParameter('status', ReservationStatus::Confirmed->value)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }
