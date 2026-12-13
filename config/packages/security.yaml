@@ -30,6 +30,7 @@ security:
     access_control:
         - { path: ^/admin(/|$), roles: ROLE_ADMIN }
         - { path: ^/profile(/|$), roles: ROLE_USER }
+        - { path: '^/events/\d{1,9}/reserve$', roles: ROLE_USER }
 
 when@test:
     security:

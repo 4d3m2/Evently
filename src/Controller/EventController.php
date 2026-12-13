@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Dto\EventFilter;
 use App\Dto\TicketTypeAvailability;
+use App\Entity\Reservation;
 use App\Form\EventFilterType;
 use App\Repository\EventRepository;
 use App\Repository\ReservationRepository;
@@ -85,6 +86,8 @@ class EventController extends AbstractController
             'event' => $event,
             'availability' => $availability,
             'started' => $event->hasStarted($now),
+            'open' => $event->isOpenForReservations($now),
+            'maxQuantity' => Reservation::MAX_QUANTITY,
         ]);
     }
 }
