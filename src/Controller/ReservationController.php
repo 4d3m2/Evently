@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Exception\ReservationRejectedException;
 use App\Repository\EventRepository;
+use App\Repository\ReservationRepository;
+use App\Security\ReservationVoter;
 use App\Service\ReservationService;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -91,6 +93,67 @@ class ReservationController extends AbstractController
         ));
 
         return $this->redirectToRoute('app_event_show', ['id' => $id]);
+    }
+
+    #[Route('/reservations', name: 'app_reservation_index', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function index(ReservationRepository $reservations, ClockInterface $clock): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $this->render('reservation/index.html.twig', [
+            'reservations' => $reservations->findForUser($user),
+            'now' => $clock->now()->setTimezone(new \DateTimeZone('UTC')),
+        ]);
+    }
+
+    /** The URL carries the random reference, never the numeric id. */
+    #[Route('/reservations/{reference}/cancel', name: 'app_reservation_cancel', requirements: ['reference' => '[0-9A-F]{16}'], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function cancel(
+        string $reference,
+        Request $request,
+        ReservationRepository $reservations,
+        ReservationService $service,
+        ClockInterface $clock,
+        #[Autowire(service: 'monolog.logger.security')]
+        LoggerInterface $securityLogger,
+    ): Response {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $reservation = $reservations->findOneBy(['reference' => $reference]);
+        if (null === $reservation) {
+            throw $this->createNotFoundException();
+        }
+
+        if (!$this->isGranted(ReservationVoter::CANCEL, $reservation)) {
+            $securityLogger->warning('reservation.cancel_denied', ['user_id' => $user->getId(), 'reservation_id' => $reservation->getId()]);
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!$this->isCsrfTokenValid('cancel_'.$reference, self::stringInput($request, '_token') ?? '')) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $service->cancel($reservation, $clock->now()->setTimezone(new \DateTimeZone('UTC')));
+        } catch (ReservationRejectedException $exception) {
+            $securityLogger->info('reservation.cancel_rejected', ['user_id' => $user->getId(), 'reservation_id' => $reservation->getId(), 'reason' => $exception->reason->value]);
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('app_reservation_index');
+        }
+
+        $securityLogger->info('reservation.cancelled', ['user_id' => $user->getId(), 'reservation_id' => $reservation->getId()]);
+        $this->addFlash('success', sprintf('Reservation %s has been cancelled.', $reservation->getFormattedReference()));
+
+        return $this->redirectToRoute('app_reservation_index');
     }
 
     /** A string field, or null when absent or not a string (for example quantity[]=1). Never throws. */

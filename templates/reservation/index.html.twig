@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My reservations - Evently{% endblock %}
+
+{% block body %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('app_profile') }}">My profile</a></li>
+            <li class="breadcrumb-item active" aria-current="page">My reservations</li>
+        </ol>
+    </nav>
+
+    <h1 class="h3 mb-4">My reservations</h1>
+
+    {% if reservations is empty %}
+        <p class="text-muted">You have no reservations yet. <a href="{{ path('app_event_index') }}">Browse events</a>.</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <caption class="visually-hidden">Your reservations, newest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Event</th>
+                        <th scope="col">Tickets</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        {% set event = reservation.ticketType.event %}
+                        <tr>
+                            <th scope="row"><code>{{ reservation.formattedReference }}</code></th>
+                            <td>
+                                {% if event.published %}
+                                    <a href="{{ path('app_event_show', {id: event.id}) }}">{{ event.title }}</a>
+                                {% else %}
+                                    {{ event.title }}
+                                {% endif %}
+                                <div class="small text-muted">{{ event.startAt|date('j M Y, H:i') }}</div>
+                            </td>
+                            <td>{{ reservation.quantity }} × {{ reservation.ticketType.name }}</td>
+                            <td>
+                                {% if reservation.totalPriceInCents == 0 %}
+                                    Free
+                                {% else %}
+                                    {{ (reservation.totalPriceInCents / 100)|number_format(2, '.', ' ') }} {{ currency_code }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if reservation.cancelled %}
+                                    <span class="badge text-bg-secondary">Cancelled</span>
+                                {% else %}
+                                    <span class="badge text-bg-success">Confirmed</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if not reservation.cancelled and not event.hasStarted(now) %}
+                                    <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('cancel_' ~ reservation.reference) }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                aria-label="Cancel reservation {{ reservation.formattedReference }}">Cancel</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

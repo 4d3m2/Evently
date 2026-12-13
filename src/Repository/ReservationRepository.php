@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\TicketType;
+use App\Entity\User;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -78,6 +79,43 @@ class ReservationRepository extends ServiceEntityRepository
             ->andWhere('r.status = :status')
             ->setParameter('ticketType', $ticketType)
             ->setParameter('status', ReservationStatus::Confirmed->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** History is capped: this page has no pagination yet. */
+    private const HISTORY_LIMIT = 100;
+
+    /**
+     * The user's own reservations, newest first (id breaks ties: dates have 1-second precision).
+     * Event and ticket type are fetch-joined, so the page costs ONE query instead of two per row.
+     *
+     * @return list<Reservation>
+     */
+    public function findForUser(User $user): array
+    {
+        /** @var list<Reservation> $result */
+        $result = $this->createQueryBuilder('r')
+            ->addSelect('t', 'e')
+            ->join('r.ticketType', 't')
+            ->join('t.event', 'e')
+            ->where('r.user = :user')
+            ->setParameter('user', $user)
+            ->orderBy('r.createdAt', 'DESC')
+            ->addOrderBy('r.id', 'DESC')
+            ->setMaxResults(self::HISTORY_LIMIT)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    public function countForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.user = :user')
+            ->setParameter('user', $user)
             ->getQuery()
             ->getSingleScalarResult();
     }
