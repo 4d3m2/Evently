@@ -38,3 +38,6 @@ when@test:
         test.reservation_service:
             alias: App\Service\ReservationService
             public: true
+        test.ticket_type_service:
+            alias: App\Service\TicketTypeService
+            public: true

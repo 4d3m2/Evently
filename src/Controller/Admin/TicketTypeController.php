@@ -5,12 +5,15 @@ namespace App\Controller\Admin;
 use App\Entity\Event;
 use App\Entity\TicketType;
 use App\Entity\User;
+use App\Exception\CapacityBelowSoldException;
 use App\Form\TicketTypeType;
 use App\Repository\ReservationRepository;
+use App\Service\TicketTypeService;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -44,19 +47,24 @@ class TicketTypeController extends AbstractController
     }
 
     #[Route('/admin/ticket-types/{id}/edit', name: 'admin_ticket_type_edit', requirements: ['id' => '\d{1,9}'], methods: ['GET', 'POST'])]
-    public function edit(Request $request, TicketType $ticketType, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, TicketType $ticketType, TicketTypeService $ticketTypes): Response
     {
         $event = $this->eventOf($ticketType);
         $form = $this->createForm(TicketTypeType::class, $ticketType);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            try {
+                $ticketTypes->saveEdited($ticketType);
 
-            $this->audit('Ticket type updated', $event, $ticketType->getId());
-            $this->addFlash('success', 'Ticket type updated.');
+                $this->audit('Ticket type updated', $event, $ticketType->getId());
+                $this->addFlash('success', 'Ticket type updated.');
 
-            return $this->redirectToRoute('admin_event_edit', ['id' => $event->getId()]);
+                return $this->redirectToRoute('admin_event_edit', ['id' => $event->getId()]);
+            } catch (CapacityBelowSoldException $exception) {
+                // Added after isValid(): the form is now invalid, so render() answers 422.
+                $form->get('capacity')->addError(new FormError($exception->getMessage()));
+            }
         }
 
         return $this->render('admin/ticket_type/edit.html.twig', [
