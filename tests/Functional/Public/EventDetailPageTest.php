@@ -152,13 +152,6 @@ class EventDetailPageTest extends WebDatabaseTestCase
 
         $position = strpos($content, 'Secret Draft');
 
-        if (false !== $position) {
-            file_put_contents(
-                '/tmp/evently-title-leak.txt',
-                substr($content, max(0, $position - 500), 1500)
-            );
-        }
-
         self::assertResponseStatusCodeSame(404);
         self::assertStringNotContainsString('Secret Draft', $content);
     }

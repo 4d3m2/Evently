@@ -88,6 +88,38 @@
                     {% endfor %}
                 </ul>
             </section>
+
+                        {% if open %}
+                <section class="card mt-4" id="reserve" aria-labelledby="reserve-heading">
+                    <div class="card-body">
+                        <h2 class="h5" id="reserve-heading">Reserve</h2>
+                        {% set reservable = availability|filter(item => not item.soldOut) %}
+                        {% if app.user is null %}
+                            <p class="mb-0"><a href="{{ path('app_login') }}">Log in</a> or <a href="{{ path('app_register') }}">create an account</a> to reserve tickets.</p>
+                        {% elseif reservable is empty %}
+                            <p class="mb-0 text-muted">Every ticket type is sold out.</p>
+                        {% else %}
+                            <form method="post" action="{{ path('app_event_reserve', {id: event.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('reserve_' ~ event.id) }}">
+                                <div class="mb-3">
+                                    <label for="reserve-ticket-type" class="form-label">Ticket type</label>
+                                    <select id="reserve-ticket-type" name="ticket_type" class="form-select" required>
+                                        {% for item in reservable %}
+                                            <option value="{{ item.ticketType.id }}">{{ item.ticketType.name }} ({{ item.ticketType.priceInCents == 0 ? 'Free' : ((item.ticketType.priceInCents / 100)|number_format(2, '.', ' ') ~ ' ' ~ currency_code) }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="reserve-quantity" class="form-label">Quantity</label>
+                                    <input id="reserve-quantity" name="quantity" type="number" class="form-control" min="1" max="{{ maxQuantity }}" value="1" required>
+                                    <div class="form-text">Up to {{ maxQuantity }} tickets per reservation.</div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Reserve</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </section>
+            {% endif %}
         </div>
     </div>
 {% endblock %}
