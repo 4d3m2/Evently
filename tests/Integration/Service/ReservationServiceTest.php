@@ -122,6 +122,54 @@ final class ReservationServiceTest extends DatabaseTestCase
         $this->assertRejected(ReservationRejection::NotEnoughPlaces, fn () => $this->service()->reserve($user, $ticketType, 2));
     }
 
+    public function testCancellingFreesThePlacesAndStoresTheCancellation(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(5);
+        $reservation = $this->service()->reserve($user, $ticketType, 5);
+
+        $this->service()->cancel($reservation);
+        $again = $this->service()->reserve($user, $ticketType, 5); // possible only if the places came back
+
+        self::assertSame(5, $again->getQuantity());
+        $reference = $reservation->getReference();
+        $this->entityManager->clear();
+        $stored = $this->entityManager->getRepository(Reservation::class)->findOneBy(['reference' => $reference]);
+        self::assertInstanceOf(Reservation::class, $stored);
+        self::assertSame(ReservationStatus::Cancelled, $stored->getStatus());
+        self::assertNotNull($stored->getCancelledAt());
+    }
+
+    public function testCancellingTwiceIsRejected(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(5);
+        $reservation = $this->service()->reserve($user, $ticketType, 1);
+        $this->service()->cancel($reservation);
+
+        $this->assertRejected(ReservationRejection::AlreadyCancelled, fn () => $this->service()->cancel($reservation));
+    }
+
+    public function testCancellingAfterTheEventStartedIsRejectedAndChangesNothing(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(5);
+        $reservation = $this->service()->reserve($user, $ticketType, 1);
+        $afterStart = new \DateTimeImmutable('+31 days', new \DateTimeZone('UTC')); // the builder starts the event in 30 days
+
+        $this->assertRejected(ReservationRejection::TooLateToCancel, fn () => $this->service()->cancel($reservation, $afterStart));
+
+        self::assertSame('confirmed', $this->entityManager->getConnection()->fetchOne('SELECT status FROM reservation'));
+    }
+
+    public function testCancellingOneReservationLeavesTheOthersConfirmed(): void
+    {
+        [$user, , $ticketType] = $this->createBookableTicketType(10);
+        $first = $this->service()->reserve($user, $ticketType, 2);
+        $this->service()->reserve($user, $ticketType, 3);
+
+        $this->service()->cancel($first);
+
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne("SELECT COUNT(*) FROM reservation WHERE status = 'confirmed'"));
+    }
+
     /**
      * @return array{User, Event, TicketType}
      */
