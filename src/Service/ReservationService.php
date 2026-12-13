@@ -67,4 +67,26 @@ final readonly class ReservationService
 
         return $outcome;
     }
+
+    /**
+     * Cancels a confirmed reservation of an event that has not started. WHO may cancel is the
+     * voter's job; this method only enforces WHEN. No lock is needed: cancelling only frees places.
+     *
+     * @throws ReservationRejectedException
+     */
+    public function cancel(Reservation $reservation, ?\DateTimeImmutable $now = null): void
+    {
+        if ($reservation->isCancelled()) {
+            throw new ReservationRejectedException(ReservationRejection::AlreadyCancelled);
+        }
+
+        $event = $reservation->getTicketType()->getEvent() ?? throw new \LogicException('A ticket type must belong to an event.');
+
+        if ($event->hasStarted($now)) {
+            throw new ReservationRejectedException(ReservationRejection::TooLateToCancel);
+        }
+
+        $reservation->cancel($now);
+        $this->entityManager->flush();
+    }
 }

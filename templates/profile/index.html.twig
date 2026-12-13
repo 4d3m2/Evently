@@ -38,7 +38,11 @@
             <section class="card" aria-labelledby="reservations-heading">
                 <div class="card-body">
                     <h2 class="h5" id="reservations-heading">My reservations</h2>
-                    <p class="text-muted mb-0">You have no reservations yet. <a href="{{ path('app_event_index') }}">Browse events</a>.</p>
+                    {% if reservationCount == 0 %}
+                        <p class="text-muted mb-0">You have no reservations yet. <a href="{{ path('app_event_index') }}">Browse events</a>.</p>
+                    {% else %}
+                        <p class="mb-0">You have made {{ reservationCount }} {{ reservationCount == 1 ? 'reservation' : 'reservations' }}. <a href="{{ path('app_reservation_index') }}">View my reservations</a>.</p>
+                    {% endif %}
                 </div>
             </section>
         </div>

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Dto\ProfileData;
 use App\Entity\User;
 use App\Form\ProfileType;
+use App\Repository\ReservationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class ProfileController extends AbstractController
 {
     #[Route('/profile', name: 'app_profile', methods: ['GET', 'POST'])]
-    public function index(Request $request, EntityManagerInterface $entityManager, LoggerInterface $logger): Response
+    public function index(Request $request, EntityManagerInterface $entityManager, ReservationRepository $reservations, LoggerInterface $logger): Response
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -41,6 +42,9 @@ class ProfileController extends AbstractController
             return $this->redirectToRoute('app_profile');
         }
 
-        return $this->render('profile/index.html.twig', ['form' => $form]);
+        return $this->render('profile/index.html.twig', [
+            'form' => $form,
+            'reservationCount' => $reservations->countForUser($user),
+        ]);
     }
 }
