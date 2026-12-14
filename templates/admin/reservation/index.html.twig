@@ -1,0 +1,81 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Reservations - Evently admin{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-3">Reservations</h1>
+
+    {{ form_start(form, {attr: {class: 'row g-2 align-items-end mb-3'}}) }}
+        <div class="col-md-5">
+            {{ form_label(form.event, null, {label_attr: {class: 'form-label'}}) }}
+            {{ form_widget(form.event, {attr: {class: 'form-select'}}) }}
+        </div>
+        <div class="col-md-3">
+            {{ form_label(form.status, null, {label_attr: {class: 'form-label'}}) }}
+            {{ form_widget(form.status, {attr: {class: 'form-select'}}) }}
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{{ path('admin_reservation_index') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    {{ form_end(form, {render_rest: false}) }}
+
+    {% if filterRejected %}
+        <div class="alert alert-warning" role="alert">Some filter values were not valid and were ignored.</div>
+    {% endif %}
+
+    <p class="text-muted">{{ total }} reservation{{ total == 1 ? '' : 's' }}</p>
+
+    {% if total > 0 %}
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <caption class="visually-hidden">Reservations, newest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Event</th>
+                        <th scope="col">Tickets</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Booked</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        {% set event = reservation.ticketType.event %}
+                        <tr>
+                            <th scope="row"><code>{{ reservation.formattedReference }}</code></th>
+                            <td>
+                                {{ reservation.user.fullName }}
+                                <div class="small text-muted">{{ reservation.user.email }}</div>
+                            </td>
+                            <td>
+                                {{ event.title }}
+                                <div class="small text-muted">{{ event.startAt|date('j M Y, H:i') }}</div>
+                            </td>
+                            <td>{{ reservation.quantity }} × {{ reservation.ticketType.name }}</td>
+                            <td>
+                                {% if reservation.totalPriceInCents == 0 %}
+                                    Free
+                                {% else %}
+                                    {{ (reservation.totalPriceInCents / 100)|number_format(2, '.', ' ') }} {{ currency_code }}
+                                {% endif %}
+                            </td>
+                            <td>{{ reservation.createdAt|date('j M Y, H:i') }}</td>
+                            <td>
+                                {% if reservation.cancelled %}
+                                    <span class="badge text-bg-secondary">Cancelled</span>
+                                {% else %}
+                                    <span class="badge text-bg-success">Confirmed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% include '_partials/pagination.html.twig' with {route: 'admin_reservation_index', params: params} %}
+{% endblock %}
