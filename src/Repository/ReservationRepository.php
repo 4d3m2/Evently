@@ -8,6 +8,7 @@ use App\Entity\TicketType;
 use App\Entity\User;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -118,5 +119,37 @@ class ReservationRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * One page of ALL reservations for the admin, newest first, optionally filtered.
+     *
+     * User, ticket type and event are fetch-joined: the table costs one query, not three per row.
+     * Every join is many-to-one, so the Paginator does not need its collection-aware mode (false).
+     * Filter values are bound parameters, and the status is an enum case, never raw text.
+     *
+     * @return Paginator<Reservation>
+     */
+    public function paginateForAdmin(int $page, int $perPage, ?Event $event = null, ?ReservationStatus $status = null): Paginator
+    {
+        $builder = $this->createQueryBuilder('r')
+            ->addSelect('u', 't', 'e')
+            ->join('r.user', 'u')
+            ->join('r.ticketType', 't')
+            ->join('t.event', 'e')
+            ->orderBy('r.createdAt', 'DESC')
+            ->addOrderBy('r.id', 'DESC')
+            ->setFirstResult(($page - 1) * $perPage)
+            ->setMaxResults($perPage);
+
+        if (null !== $event) {
+            $builder->andWhere('t.event = :event')->setParameter('event', $event);
+        }
+
+        if (null !== $status) {
+            $builder->andWhere('r.status = :status')->setParameter('status', $status->value);
+        }
+
+        return new Paginator($builder->getQuery(), false);
     }
 }
