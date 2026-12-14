@@ -3,6 +3,7 @@
 namespace App\Tests\Functional\Security;
 
 use App\Tests\WebDatabaseTestCase;
+use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -11,6 +12,12 @@ use Symfony\Component\Routing\RouterInterface;
  */
 class AdminRoutesAccessTest extends WebDatabaseTestCase
 {
+    /** A value that satisfies each placeholder's requirement. The guard re-checks this on every run. */
+    private const SAMPLE_VALUES = [
+        'id' => '1',
+        'reference' => '0123456789ABCDEF',
+    ];
+
     public function testAtLeastOneAdminRouteIsDiscovered(): void
     {
         // Guards against this whole class silently checking nothing.
@@ -58,10 +65,31 @@ class AdminRoutesAccessTest extends WebDatabaseTestCase
                 continue;
             }
 
-            // Access control runs before the controller, so a made-up id is enough.
-            $routes[$name] = [$route->getMethods()[0] ?? 'GET', (string) preg_replace('/\{[^}]+\}/', '1', $path)];
+            // Access control runs before the controller, so a made-up value is enough, but it must
+            // MATCH the route: a URL that matches nothing gets a 404 from the router and proves nothing.
+            $routes[$name] = [$route->getMethods()[0] ?? 'GET', $this->fillPlaceholders($name, $route)];
         }
 
         return $routes;
+    }
+
+    private function fillPlaceholders(string $name, Route $route): string
+    {
+        return (string) preg_replace_callback('/\{([^}]+)\}/', static function (array $match) use ($name, $route): string {
+            $placeholder = $match[1];
+            $sample = self::SAMPLE_VALUES[$placeholder] ?? null;
+            self::assertNotNull($sample, \sprintf('Route %s has a placeholder {%s} the guard cannot fill: add a sample value.', $name, $placeholder));
+
+            $requirement = $route->getRequirement($placeholder);
+            if (null !== $requirement) {
+                self::assertMatchesRegularExpression(
+                    '#^(?:'.$requirement.')$#',
+                    $sample,
+                    \sprintf('The sample for {%s} does not satisfy the requirement of route %s.', $placeholder, $name),
+                );
+            }
+
+            return $sample;
+        }, $route->getPath());
     }
 }
