@@ -4,8 +4,53 @@
 
 {% block body %}
     <h1 class="h3 mb-4">Dashboard</h1>
-    <div class="alert alert-info">
-        Management pages for venues, events and clients are added step by step in this phase,
-        and statistics arrive in Phase 7.
+
+    {% set stats = [
+        {key: 'accounts', label: 'Accounts', value: accounts},
+        {key: 'published-events', label: 'Published events', value: publishedEvents},
+        {key: 'confirmed-reservations', label: 'Confirmed reservations', value: totals.confirmed},
+        {key: 'cancelled-reservations', label: 'Cancelled reservations', value: totals.cancelled},
+        {key: 'tickets-sold', label: 'Tickets sold', value: totals.ticketsSold},
+    ] %}
+
+    <div class="row g-3 mb-4">
+        {% for stat in stats %}
+            <div class="col-6 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-muted small mb-1">{{ stat.label }}</p>
+                        <p class="display-6 mb-0" data-stat="{{ stat.key }}">{{ stat.value }}</p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
     </div>
+
+    <h2 class="h5">Most booked events</h2>
+    {% if popular is empty %}
+        <p class="text-muted">No bookings yet.</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <caption class="visually-hidden">Events with the most confirmed tickets</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Tickets sold</th>
+                        <th scope="col">Reservations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in popular %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('app_event_show', {id: row.eventId}) }}">{{ row.title }}</a></th>
+                            <td>{{ row.ticketsSold }}</td>
+                            <td>{{ row.reservations }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted small">Confirmed reservations only. Events nobody has booked do not appear.</p>
+    {% endif %}
 {% endblock %}
