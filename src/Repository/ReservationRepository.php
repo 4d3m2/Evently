@@ -2,6 +2,8 @@
 
 namespace App\Repository;
 
+use App\Dto\PopularEvent;
+use App\Dto\ReservationTotals;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\TicketType;
@@ -151,5 +153,64 @@ class ReservationRepository extends ServiceEntityRepository
         }
 
         return new Paginator($builder->getQuery(), false);
+    }
+
+    /**
+     * All-time figures in ONE query (conditional aggregation). An aggregate without GROUP BY always
+     * returns exactly one row, and COALESCE turns the NULL of an empty table into 0.
+     */
+    public function totals(): ReservationTotals
+    {
+        $row = $this->createQueryBuilder('r')
+            ->select(
+                'COALESCE(SUM(CASE WHEN r.status = :confirmed THEN 1 ELSE 0 END), 0) AS confirmed',
+                'COALESCE(SUM(CASE WHEN r.status = :cancelled THEN 1 ELSE 0 END), 0) AS cancelled',
+                'COALESCE(SUM(CASE WHEN r.status = :confirmed THEN r.quantity ELSE 0 END), 0) AS tickets',
+            )
+            ->setParameter('confirmed', ReservationStatus::Confirmed->value)
+            ->setParameter('cancelled', ReservationStatus::Cancelled->value)
+            ->getQuery()
+            ->getArrayResult()[0] ?? [];
+
+        return new ReservationTotals(
+            (int) ($row['confirmed'] ?? 0),
+            (int) ($row['cancelled'] ?? 0),
+            (int) ($row['tickets'] ?? 0),
+        );
+    }
+
+    /**
+     * The events with the most CONFIRMED tickets, best first (the older event wins a tie).
+     * An event with no confirmed reservation is absent: the join starts from reservations.
+     *
+     * @return list<PopularEvent>
+     */
+    public function mostBookedEvents(int $limit): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('e.id AS eventId', 'e.title AS title', 'SUM(r.quantity) AS ticketsSold', 'COUNT(r.id) AS reservationCount')
+            ->join('r.ticketType', 't')
+            ->join('t.event', 'e')
+            ->where('r.status = :status')
+            ->setParameter('status', ReservationStatus::Confirmed->value)
+            ->groupBy('e.id')
+            ->addGroupBy('e.title')
+            ->orderBy('ticketsSold', 'DESC')
+            ->addOrderBy('e.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getArrayResult();
+
+        $ranking = [];
+        foreach ($rows as $row) {
+            $ranking[] = new PopularEvent(
+                (int) $row['eventId'],
+                (string) $row['title'],
+                (int) $row['ticketsSold'],
+                (int) $row['reservationCount'],
+            );
+        }
+
+        return $ranking;
     }
 }
