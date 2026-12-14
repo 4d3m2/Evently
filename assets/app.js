@@ -1,5 +1,3 @@
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './styles/app.css';
 import 'bootstrap';
 
 // Ask for confirmation before submitting a form marked with data-confirm="message".
