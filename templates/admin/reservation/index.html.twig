@@ -45,7 +45,7 @@
                     {% for reservation in reservations %}
                         {% set event = reservation.ticketType.event %}
                         <tr>
-                            <th scope="row"><code>{{ reservation.formattedReference }}</code></th>
+                            <th scope="row"><a href="{{ path('admin_reservation_show', {reference: reservation.reference}) }}"><code>{{ reservation.formattedReference }}</code></a></th>
                             <td>
                                 {{ reservation.user.fullName }}
                                 <div class="small text-muted">{{ reservation.user.email }}</div>
