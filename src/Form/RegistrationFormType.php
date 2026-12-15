@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Entity\User;
+use App\Util\PasswordConstraints;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -11,9 +12,6 @@ use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
 
 /**
  * Only the fields declared here can be submitted. Roles, activation status and the
@@ -32,17 +30,7 @@ class RegistrationFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $passwordConstraints = [
-            new NotBlank(message: 'Please choose a password.'),
-            new Length(
-                min: 12,
-                max: 4096,
-                minMessage: 'Your password must be at least {{ limit }} characters long.',
-            ),
-        ];
-        if ($this->checkBreachedPasswords) {
-            $passwordConstraints[] = new NotCompromisedPassword(skipOnError: true);
-        }
+        $passwordConstraints = PasswordConstraints::forNewPassword($this->checkBreachedPasswords);
 
         $builder
             ->add('fullName', TextType::class, [
