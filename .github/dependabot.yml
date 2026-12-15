@@ -8,6 +8,10 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      ignore:
+          # Evently stays on the Symfony 7.4 LTS line: a major bump moves the whole framework.
+          - dependency-name: 'symfony/*'
+            update-types: ['version-update:semver-major']
     - package-ecosystem: npm
       directory: /
       schedule:
