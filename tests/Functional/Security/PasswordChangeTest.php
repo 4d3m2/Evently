@@ -90,6 +90,7 @@ final class PasswordChangeTest extends WebDatabaseTestCase
         yield 'repeat does not match' => [['currentPassword' => self::PASSWORD, 'newPassword' => ['first' => $new, 'second' => $new.'x']]];
         yield 'new password empty' => [['currentPassword' => self::PASSWORD, 'newPassword' => ['first' => '', 'second' => '']]];
         yield 'current password empty' => [['currentPassword' => '', 'newPassword' => ['first' => $new, 'second' => $new]]];
+        yield 'eleven characters, one short' => [['currentPassword' => self::PASSWORD, 'newPassword' => ['first' => 'Elevenchar1', 'second' => 'Elevenchar1']]];
     }
 
     /**
