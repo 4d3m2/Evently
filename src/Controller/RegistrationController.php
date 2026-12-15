@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Form\RegistrationFormType;
+use App\Util\RateLimit;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -13,6 +14,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
 class RegistrationController extends AbstractController
@@ -20,6 +22,8 @@ class RegistrationController extends AbstractController
     public function __construct(
         #[Autowire(service: 'monolog.logger.security')]
         private readonly LoggerInterface $securityLogger,
+        #[Autowire(service: 'limiter.registration')]
+        private readonly RateLimiterFactory $registrationLimiter,
     ) {
     }
 
@@ -31,6 +35,11 @@ class RegistrationController extends AbstractController
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('app_home');
+        }
+
+        // Only submissions count (opening the form is free), and this runs BEFORE the password is hashed.
+        if ($request->isMethod('POST')) {
+            RateLimit::consumeOrFail($this->registrationLimiter, $request->getClientIp() ?? 'unknown');
         }
 
         $user = new User();
