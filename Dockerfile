@@ -8,6 +8,8 @@ COPY --from=ghcr.io/mlocati/php-extension-installer /usr/bin/install-php-extensi
 # pdo_pgsql = PostgreSQL driver, intl = i18n/formatting, opcache = bytecode cache, zip = Composer
 RUN install-php-extensions pdo_pgsql intl opcache zip
 
+COPY .docker/php/security.ini $PHP_INI_DIR/conf.d/zz-security.ini
+
 WORKDIR /app
 
 ############################################
@@ -15,7 +17,7 @@ WORKDIR /app
 ############################################
 FROM base AS dev
 
-# Match the container user to host user 
+# Match the container user to host user
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 
