@@ -8,12 +8,14 @@ use App\Repository\EventRepository;
 use App\Repository\ReservationRepository;
 use App\Security\ReservationVoter;
 use App\Service\ReservationService;
+use App\Util\RateLimit;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -27,6 +29,8 @@ class ReservationController extends AbstractController
         EventRepository $events,
         ReservationService $reservations,
         ClockInterface $clock,
+        #[Autowire(service: 'limiter.reservation')]
+        RateLimiterFactory $reservationLimiter,
         #[Autowire(service: 'monolog.logger.security')]
         LoggerInterface $securityLogger,
     ): Response {
@@ -34,6 +38,8 @@ class ReservationController extends AbstractController
         if (!$user instanceof User) {
             throw $this->createAccessDeniedException();
         }
+
+        RateLimit::consumeOrFail($reservationLimiter, (string) $user->getId());
 
         // Drafts and unknown events: the same plain 404 as the public page. Checked before the
         // CSRF token, so a forged request cannot tell a draft from a missing event.

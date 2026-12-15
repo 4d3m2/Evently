@@ -4,8 +4,11 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Evently{% endblock %}</title>
-        {% block stylesheets %}{% endblock %}
-        {% block javascripts %}{{ importmap('app') }}{% endblock %}
+        {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('vendor/bootstrap/dist/css/bootstrap.min.css') }}">
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% endblock %}
+        {% block javascripts %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
     </head>
     <body class="d-flex flex-column min-vh-100">
         <a class="visually-hidden-focusable" href="#main">Skip to main content</a>

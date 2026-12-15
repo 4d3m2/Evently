@@ -153,6 +153,17 @@ class EventRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /** Events with the Published status (past ones included): a plain COUNT, nothing is loaded. */
+    public function countPublished(): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->where('e.status = :status')
+            ->setParameter('status', EventStatus::Published->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /**
      * THE public visibility rule: visitors only see events that are published and have not
      * started yet. Every public query starts from here, so the rule lives in one place.

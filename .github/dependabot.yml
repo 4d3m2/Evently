@@ -1,0 +1,18 @@
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+    - package-ecosystem: composer
+      directory: /
+      schedule:
+          interval: weekly
+      ignore:
+          # Evently stays on the Symfony 7.4 LTS line: a major bump moves the whole framework.
+          - dependency-name: 'symfony/*'
+            update-types: ['version-update:semver-major']
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly

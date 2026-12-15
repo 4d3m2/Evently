@@ -2,12 +2,15 @@
 
 namespace App\Repository;
 
+use App\Dto\PopularEvent;
+use App\Dto\ReservationTotals;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\TicketType;
 use App\Entity\User;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -118,5 +121,96 @@ class ReservationRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * One page of ALL reservations for the admin, newest first, optionally filtered.
+     *
+     * User, ticket type and event are fetch-joined: the table costs one query, not three per row.
+     * Every join is many-to-one, so the Paginator does not need its collection-aware mode (false).
+     * Filter values are bound parameters, and the status is an enum case, never raw text.
+     *
+     * @return Paginator<Reservation>
+     */
+    public function paginateForAdmin(int $page, int $perPage, ?Event $event = null, ?ReservationStatus $status = null): Paginator
+    {
+        $builder = $this->createQueryBuilder('r')
+            ->addSelect('u', 't', 'e')
+            ->join('r.user', 'u')
+            ->join('r.ticketType', 't')
+            ->join('t.event', 'e')
+            ->orderBy('r.createdAt', 'DESC')
+            ->addOrderBy('r.id', 'DESC')
+            ->setFirstResult(($page - 1) * $perPage)
+            ->setMaxResults($perPage);
+
+        if (null !== $event) {
+            $builder->andWhere('t.event = :event')->setParameter('event', $event);
+        }
+
+        if (null !== $status) {
+            $builder->andWhere('r.status = :status')->setParameter('status', $status->value);
+        }
+
+        return new Paginator($builder->getQuery(), false);
+    }
+
+    /**
+     * All-time figures in ONE query (conditional aggregation). An aggregate without GROUP BY always
+     * returns exactly one row, and COALESCE turns the NULL of an empty table into 0.
+     */
+    public function totals(): ReservationTotals
+    {
+        $row = $this->createQueryBuilder('r')
+            ->select(
+                'COALESCE(SUM(CASE WHEN r.status = :confirmed THEN 1 ELSE 0 END), 0) AS confirmed',
+                'COALESCE(SUM(CASE WHEN r.status = :cancelled THEN 1 ELSE 0 END), 0) AS cancelled',
+                'COALESCE(SUM(CASE WHEN r.status = :confirmed THEN r.quantity ELSE 0 END), 0) AS tickets',
+            )
+            ->setParameter('confirmed', ReservationStatus::Confirmed->value)
+            ->setParameter('cancelled', ReservationStatus::Cancelled->value)
+            ->getQuery()
+            ->getArrayResult()[0] ?? [];
+
+        return new ReservationTotals(
+            (int) ($row['confirmed'] ?? 0),
+            (int) ($row['cancelled'] ?? 0),
+            (int) ($row['tickets'] ?? 0),
+        );
+    }
+
+    /**
+     * The events with the most CONFIRMED tickets, best first (the older event wins a tie).
+     * An event with no confirmed reservation is absent: the join starts from reservations.
+     *
+     * @return list<PopularEvent>
+     */
+    public function mostBookedEvents(int $limit): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('e.id AS eventId', 'e.title AS title', 'SUM(r.quantity) AS ticketsSold', 'COUNT(r.id) AS reservationCount')
+            ->join('r.ticketType', 't')
+            ->join('t.event', 'e')
+            ->where('r.status = :status')
+            ->setParameter('status', ReservationStatus::Confirmed->value)
+            ->groupBy('e.id')
+            ->addGroupBy('e.title')
+            ->orderBy('ticketsSold', 'DESC')
+            ->addOrderBy('e.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getArrayResult();
+
+        $ranking = [];
+        foreach ($rows as $row) {
+            $ranking[] = new PopularEvent(
+                (int) $row['eventId'],
+                (string) $row['title'],
+                (int) $row['ticketsSold'],
+                (int) $row['reservationCount'],
+            );
+        }
+
+        return $ranking;
     }
 }

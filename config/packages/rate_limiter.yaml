@@ -1,0 +1,17 @@
+framework:
+    rate_limiter:
+        # Anonymous: counted per client IP. Each submission of the form costs a password hash.
+        registration:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+        # Authenticated: counted per user id.
+        reservation:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+        # Authenticated: counted per user id. The current-password field is a guessing oracle for a stolen session.
+        password_change:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
