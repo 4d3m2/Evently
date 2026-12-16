@@ -56,7 +56,7 @@ Not set: Cross-Origin-Embedder-Policy (could break a future cross-origin image) 
 - CSRF tokens are per session, not one-time.
 - Limiter counters live in the application cache. Behind a proxy the client IP needs `trusted_proxies` (Phase 8).
 - The ZAP baseline was passive and ran against the dev stack only. No active scan was run.
-- Mutation not run for the COOP and CORP assertions.
+- The COOP and CORP assertions were mutation-checked (5 failures when removed). These headers come from the Symfony listener, so they cover HTML pages only. Files that Nginx serves itself (posters and compiled assets) are expected not to carry them (inferred from the architecture, not measured).
 
 ## 6. Re-verify
 
