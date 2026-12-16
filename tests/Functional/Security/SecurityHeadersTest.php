@@ -29,6 +29,8 @@ final class SecurityHeadersTest extends WebDatabaseTestCase
         self::assertSame('nosniff', $headers->get('X-Content-Type-Options'));
         self::assertSame('DENY', $headers->get('X-Frame-Options'));
         self::assertSame('strict-origin-when-cross-origin', $headers->get('Referrer-Policy'));
+        self::assertSame('same-origin', $headers->get('Cross-Origin-Opener-Policy'));
+        self::assertSame('same-origin', $headers->get('Cross-Origin-Resource-Policy'));
         self::assertStringContainsString('camera=()', (string) $headers->get('Permissions-Policy'));
         self::assertStringContainsString("frame-ancestors 'none'", (string) $headers->get('Content-Security-Policy'));
     }
