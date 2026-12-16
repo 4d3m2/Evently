@@ -101,6 +101,13 @@ class PageStructureTest extends WebDatabaseTestCase
         self::assertCount(1, $crawler->filter('main#main'), "{$url}: the page must have one main landmark.");
         self::assertCount(1, $crawler->filter('a.visually-hidden-focusable[href="#main"]'), "{$url}: the skip link is missing.");
         self::assertCount(0, $crawler->filter('img:not([alt])'), "{$url}: every image needs an alt attribute.");
+        self::assertCount(1, $crawler->filter('link[rel="icon"][href="/favicon.svg"][type="image/svg+xml"]'), "{$url}: the favicon link is missing.");
+
+        $descriptions = $crawler->filter('meta[name="description"]');
+        self::assertCount(1, $descriptions, "{$url}: the page must have exactly one meta description.");
+        $description = trim((string) $descriptions->attr('content'));
+        self::assertNotSame('', $description, "{$url}: the meta description is empty.");
+        self::assertLessThanOrEqual(160, mb_strlen($description), "{$url}: the meta description is longer than search engines show.");
     }
 
     private function assertEveryControlHasALabel(Crawler $crawler, string $url): void
