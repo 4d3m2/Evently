@@ -8,6 +8,7 @@ use App\Form\EventType;
 use App\Repository\EventRepository;
 use App\Repository\ReservationRepository;
 use App\Service\PosterStorage;
+use App\Util\CsrfInput;
 use App\Util\PageNumber;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -191,7 +192,7 @@ class EventController extends AbstractController
 
     private function assertValidCsrfToken(Request $request, string $tokenId): void
     {
-        if (!$this->isCsrfTokenValid($tokenId, $request->getPayload()->getString('_token'))) {
+        if (!$this->isCsrfTokenValid($tokenId, CsrfInput::token($request))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
     }

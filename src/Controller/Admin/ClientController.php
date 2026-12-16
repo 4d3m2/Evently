@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Util\CsrfInput;
 use App\Util\PageNumber;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -77,7 +78,7 @@ class ClientController extends AbstractController
 
     private function assertValidCsrfToken(Request $request, string $tokenId): void
     {
-        if (!$this->isCsrfTokenValid($tokenId, $request->getPayload()->getString('_token'))) {
+        if (!$this->isCsrfTokenValid($tokenId, CsrfInput::token($request))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
     }

@@ -6,6 +6,7 @@ use App\Entity\Venue;
 use App\Form\VenueType;
 use App\Repository\EventRepository;
 use App\Repository\VenueRepository;
+use App\Util\CsrfInput;
 use App\Util\PageNumber;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -78,7 +79,7 @@ class VenueController extends AbstractController
         EventRepository $events,
         EntityManagerInterface $entityManager,
     ): Response {
-        if (!$this->isCsrfTokenValid('delete_venue_'.$venue->getId(), $request->getPayload()->getString('_token'))) {
+        if (!$this->isCsrfTokenValid('delete_venue_'.$venue->getId(), CsrfInput::token($request))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
