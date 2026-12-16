@@ -4,6 +4,8 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Evently{% endblock %}</title>
+        <meta name="description" content="{% block meta_description %}Evently: browse upcoming events and reserve your tickets online in a few clicks.{% endblock %}">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         {% block stylesheets %}
             <link rel="stylesheet" href="{{ asset('vendor/bootstrap/dist/css/bootstrap.min.css') }}">
             <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
