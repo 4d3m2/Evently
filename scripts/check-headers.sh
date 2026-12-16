@@ -51,6 +51,20 @@ else
     fi
 fi
 
+# Plain files from public/ are served by Nginx itself: right status, right type, nosniff.
+check_static() {
+    local path="$1" type="$2" h
+    if ! h="$(curl -sI "$base$path")"; then
+        fail "$path is unreachable"
+        return
+    fi
+    if head -1 <<<"$h" | grep -q ' 200 '; then pass "$path answers 200"; else fail "$path does not answer 200"; fi
+    if grep -qi "^content-type: $type" <<<"$h"; then pass "$path is served as $type"; else fail "$path has the wrong content type"; fi
+    if grep -qi '^x-content-type-options: nosniff' <<<"$h"; then pass "$path has nosniff"; else fail "$path has no nosniff"; fi
+}
+check_static /robots.txt 'text/plain'
+check_static /favicon.svg 'image/svg+xml'
+
 # Sent twice (Symfony and Nginx both adding it) is noise.
 count="$(curl -sI "$base/" | grep -ci '^x-content-type-options:')"
 if [ "$count" -eq 1 ]; then pass "/ sends nosniff exactly once"; else fail "/ sends nosniff $count times"; fi
