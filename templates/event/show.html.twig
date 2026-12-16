@@ -99,7 +99,7 @@
                         {% elseif reservable is empty %}
                             <p class="mb-0 text-muted">Every ticket type is sold out.</p>
                         {% else %}
-                            <form method="post" action="{{ path('app_event_reserve', {id: event.id}) }}">
+                        <form method="post" action="{{ path('app_event_reserve', {id: event.id}) }}" data-prevent-double-submit>
                                 <input type="hidden" name="_token" value="{{ csrf_token('reserve_' ~ event.id) }}">
                                 <div class="mb-3">
                                     <label for="reserve-ticket-type" class="form-label">Ticket type</label>

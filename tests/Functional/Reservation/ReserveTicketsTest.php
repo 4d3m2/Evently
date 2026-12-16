@@ -36,6 +36,16 @@ final class ReserveTicketsTest extends WebDatabaseTestCase
         self::assertSelectorExists('#reserve input[name="quantity"][min="1"][max="'.Reservation::MAX_QUANTITY.'"]');
     }
 
+    public function testTheReserveFormCarriesTheDoubleSubmitGuard(): void
+    {
+        $event = $this->createEvent();
+        $this->loginAsAlice();
+
+        $this->open($event);
+
+        self::assertSelectorExists('#reserve form[data-prevent-double-submit]');
+    }
+
     public function testNoFormWhenEverythingIsSoldOut(): void
     {
         $event = $this->createEvent(capacity: 1);
