@@ -41,7 +41,14 @@ asset="$(curl -s "$base/" | grep -oE '/assets/[^"]+\.(css|js)' | head -1)"
 if [ -z "$asset" ]; then
     fail "no asset link found on the home page: the asset check would test nothing"
 else
-    if curl -sI "$base$asset" | grep -qi '^x-content-type-options: nosniff'; then pass "$asset has nosniff"; else fail "$asset has no nosniff"; fi
+    asset_headers="$(curl -sI "$base$asset")"
+    if grep -qi '^x-assets-dev:' <<<"$asset_headers"; then
+        echo "skip: $asset nosniff (dev: the AssetMapper dev server bypasses every response listener)"
+    elif grep -qi '^x-content-type-options: nosniff' <<<"$asset_headers"; then
+        pass "$asset has nosniff"
+    else
+        fail "$asset has no nosniff"
+    fi
 fi
 
 # Sent twice (Symfony and Nginx both adding it) is noise.
