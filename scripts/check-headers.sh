@@ -36,6 +36,18 @@ done
 # The body of an Nginx error page prints the version when server_tokens is on.
 if curl -s "$base/uploads/nope" | grep -qi 'nginx/'; then fail "the Nginx error page shows the version"; else pass "the Nginx error page shows no version"; fi
 
+# Static assets are served by Nginx itself, so Symfony never adds its headers to them.
+asset="$(curl -s "$base/" | grep -oE '/assets/[^"]+\.(css|js)' | head -1)"
+if [ -z "$asset" ]; then
+    fail "no asset link found on the home page: the asset check would test nothing"
+else
+    if curl -sI "$base$asset" | grep -qi '^x-content-type-options: nosniff'; then pass "$asset has nosniff"; else fail "$asset has no nosniff"; fi
+fi
+
+# Sent twice (Symfony and Nginx both adding it) is noise.
+count="$(curl -sI "$base/" | grep -ci '^x-content-type-options:')"
+if [ "$count" -eq 1 ]; then pass "/ sends nosniff exactly once"; else fail "/ sends nosniff $count times"; fi
+
 if [ "$failures" -gt 0 ]; then
     echo "$failures check(s) failed."
     exit 1
