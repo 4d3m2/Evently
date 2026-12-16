@@ -134,3 +134,23 @@ sequenceDiagram
 Answer keys are added after marking.
 1. Four requests reach `POST /admin/reservations/0123456789ABCDEF/cancel`, and no reservation with that reference exists. For each, give the status code and the check that answers: (a) an anonymous visitor, (b) an ordinary logged-in user, (c) an administrator with no CSRF token, (d) an administrator with a valid token for another reservation.
 2. Write a Content-Security-Policy header for a page that runs its own scripts and one inline script, shows images from its own origin and one `data:` icon, submits forms only to itself and must never be framed. Explain each directive in one phrase.
+
+## Answer keys for the pen-and-paper exercises
+
+**Exercise 1: POST /admin/reservations/0123456789ABCDEF/cancel, no such reservation**
+- (a) Anonymous visitor: 302 to /login. The access_control rule on `^/admin` refuses an unauthenticated user, and the form_login entry point redirects. The controller never runs.
+- (b) Ordinary logged-in user: 403. access_control wants ROLE_ADMIN and the user lacks it. The controller never runs, so the lookup never happens and the answer does not reveal whether the reference exists.
+- (c) Administrator, no CSRF token: 404. The controller looks the reference up first, finds nothing and throws not found before the CSRF check.
+- (d) Administrator, a valid token for another reservation: 404, for the same reason.
+- The order is role, then lookup, then CSRF, then service. If the reservation existed, (c) and (d) would both be 403.
+
+**Exercise 2: a CSP for a page with its own scripts and one inline script, own images and one data: icon, forms to itself only, never framed**
+
+    Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-RANDOM'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'
+
+- `default-src 'self'`: anything not listed below may come only from our own origin.
+- `script-src 'self' 'nonce-RANDOM'`: our own script files, plus the one inline script that carries this response's nonce.
+- `img-src 'self' data:`: our own images, plus the data: icon.
+- `form-action 'self'`: forms may be submitted only to our own site.
+- `frame-ancestors 'none'`: no site may frame this page (clickjacking).
+- Extras that Evently also sets: `object-src 'none'` (no plugins) and `base-uri 'self'` (no hijacked base tag).
