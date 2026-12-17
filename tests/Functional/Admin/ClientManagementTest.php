@@ -4,6 +4,7 @@ namespace App\Tests\Functional\Admin;
 
 use App\Entity\User;
 use App\Tests\WebDatabaseTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 
 class ClientManagementTest extends WebDatabaseTestCase
@@ -104,6 +105,26 @@ class ClientManagementTest extends WebDatabaseTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertFalse($this->reloadUser((int) $id)->isActive());
+    }
+
+    #[DataProvider('clientActions')]
+    public function testAnArrayInsteadOfACsrfTokenIsRefusedAndNothingChanges(string $action, bool $startsActive): void
+    {
+        $id = $this->createUser('alice@example.com', [], $startsActive)->getId();
+
+        $this->client->request('POST', "/admin/clients/{$id}/{$action}", ['_token' => ['x']]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($startsActive, $this->reloadUser((int) $id)->isActive());
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function clientActions(): iterable
+    {
+        yield 'deactivate an active account' => ['deactivate', true];
+        yield 'activate an inactive account' => ['activate', false];
     }
 
     public function testTheActionRoutesRejectGetRequests(): void

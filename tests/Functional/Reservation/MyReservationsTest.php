@@ -91,6 +91,17 @@ final class MyReservationsTest extends WebDatabaseTestCase
         self::assertSelectorNotExists('form[action$="/cancel"]');
     }
 
+    public function testTheCancelFormAsksForConfirmation(): void
+    {
+        $alice = $this->createUser('alice@example.com');
+        $reservation = $this->reserve($alice);
+        $this->client->loginUser($alice);
+
+        $this->openList();
+
+        self::assertSelectorExists('form[action="/reservations/'.$reservation->getReference().'/cancel"][data-confirm]');
+    }
+
     public function testEventAndTicketNamesAreEscaped(): void
     {
         $payload = '<script>alert(1)</script>';

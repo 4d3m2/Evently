@@ -58,7 +58,8 @@
                             </td>
                             <td class="text-end">
                                 {% if not reservation.cancelled and not event.hasStarted(now) %}
-                                    <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}">
+                                <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}"
+      data-confirm="Cancel this reservation? The places are released and this cannot be undone.">
                                         <input type="hidden" name="_token" value="{{ csrf_token('cancel_' ~ reservation.reference) }}">
                                         <button type="submit" class="btn btn-outline-danger btn-sm"
                                                 aria-label="Cancel reservation {{ reservation.formattedReference }}">Cancel</button>

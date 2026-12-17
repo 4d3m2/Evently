@@ -9,6 +9,7 @@ use App\Exception\CapacityBelowSoldException;
 use App\Form\TicketTypeType;
 use App\Repository\ReservationRepository;
 use App\Service\TicketTypeService;
+use App\Util\CsrfInput;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -82,7 +83,7 @@ class TicketTypeController extends AbstractController
         EntityManagerInterface $entityManager,
     ): Response {
         $ticketTypeId = $ticketType->getId();
-        if (!$this->isCsrfTokenValid('delete_ticket_type_'.$ticketTypeId, $request->getPayload()->getString('_token'))) {
+        if (!$this->isCsrfTokenValid('delete_ticket_type_'.$ticketTypeId, CsrfInput::token($request))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
