@@ -71,3 +71,39 @@ flowchart TD
 
 ## Limits not to overclaim
 The JavaScript (double-submit guard and the confirmation popup) is checked by a marker test and a manual browser run, not by automated browser tests. The array-token fix is applied to four admin controllers. The older copies in the client reserve, client cancel and admin cancel code were left as they are.
+
+## Answer keys and marking (Phase 7)
+
+### Q1: stale cache, the mechanism
+Only `cache:clear --env=test` differed between the green and the red run. The test env runs with APP_DEBUG=false, so (hypothesis, never inspected) Twig did not recheck the template file and served the compiled copy in var/cache/test. The evidence is the pair of runs.
+
+### Q4: why the confirmation step was tiny
+`assets/app.js` already handled `data-confirm` and five admin forms used it. A grep showed only the client cancel form lacked the attribute (lesson 39). The test checks the attribute EXISTS on the right form. It does not check the wording, and it does not run the popup.
+
+### Exercise: POST /admin/venues/{id}/delete
+Order of checks:
+1. Router: wrong method 405, id not matching `\d{1,9}` 404 (before the firewall, lesson 20).
+2. Firewall: anonymous user redirected (302) to login.
+3. Role check (`access_control ^/admin` and `#[IsGranted]`): ordinary user 403.
+4. Venue lookup: unknown id 404.
+5. CSRF check (`CsrfInput::token` then `isCsrfTokenValid`): 403.
+6. Business rule: a venue that hosts events is not deleted (friendly message).
+7. Delete and redirect.
+
+| Case | Status | Refused by |
+|---|---|---|
+| Anonymous | 302 | firewall (redirect to login) |
+| Ordinary user | 403 | role check |
+| Admin, missing token | 403 | our CSRF check |
+| Admin, `_token[]=x` before CsrfInput | 400 | framework input handling (observed) |
+| Admin, `_token[]=x` after CsrfInput | 403 | our CSRF check |
+
+### Marking
+| Item | Mark |
+|---|---|
+| Q1 | partial (cause right, no mechanism) |
+| Q2 | solid |
+| Q3 | solid (nuance: a known path is not itself an exploit, authentication is the defence) |
+| Q4 | partial (answered an adjacent question, second half right) |
+| Exercise | partial (statuses right, order of checks missing) |
+Progress: mechanisms are named more often. Next step: answer the question that was asked, and give the ORDER when asked for an order.
