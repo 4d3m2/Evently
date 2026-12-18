@@ -6,3 +6,7 @@ var
 .env.local
 .env.*.local
 public/uploads
+public/assets
+public/bundles
+assets/vendor
+.phpunit.cache
