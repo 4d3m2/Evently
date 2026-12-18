@@ -6,4 +6,5 @@ parameters:
     paths:
         - src
         - tests
+        - demo
     tmpDir: var/cache/phpstan
