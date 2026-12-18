@@ -64,6 +64,10 @@ RUN export APP_SECRET=buildonlydummysecret0123456789abcdef \
  && php bin/console asset-map:compile \
  && php bin/console cache:warmup
 
+# Demo posters: generated here and never committed. To remove them after the demo, delete these three lines.
+COPY demo/lib.php demo/posters.php demo/
+RUN php demo/posters.php public/uploads/posters
+
 ############################################
 # prod: Nginx + PHP-FPM in ONE container (Render runs one container per service)
 ############################################
