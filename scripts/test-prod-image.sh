@@ -112,6 +112,22 @@ if curl -sI --max-time 10 "$base/" | grep -qi '^x-robots-tag'; then
 fi
 ok "/ sends no X-Robots-Tag"
 
+# 5a. Demo posters. They exist only while the demo data is baked into the image.
+poster=$(docker exec "$app" sh -c 'ls /app/public/uploads/posters 2>/dev/null | head -n 1')
+if [ -z "$poster" ]; then
+    echo "skip: no demo posters in this image"
+else
+    bad=$(docker exec "$app" sh -c 'ls /app/public/uploads/posters | grep -Evc "^[0-9a-f]{32}\.(jpg|png|webp)$"' || true)
+    [ "$bad" = 0 ] || fail "$bad file(s) in the poster directory do not match the upload name rule"
+    ok "every baked poster has a name Nginx will serve"
+
+    headers=$(curl -sI --max-time 10 "$base/uploads/posters/$poster")
+    echo "$headers" | head -n 1 | grep -q ' 200' || fail "/uploads/posters/$poster did not answer 200"
+    echo "$headers" | grep -qi '^content-type: image/png' || fail "/uploads/posters/$poster is not served as image/png"
+    echo "$headers" | grep -qi '^x-content-type-options: nosniff' || fail "/uploads/posters/$poster has no nosniff"
+    ok "a baked poster is served as image/png with nosniff"
+fi
+
 # 5. The same header checks as the development stack, against the production image
 bash scripts/check-headers.sh "$base"
 
