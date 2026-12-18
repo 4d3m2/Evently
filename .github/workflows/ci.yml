@@ -129,3 +129,17 @@ jobs:
 
             - name: Audit npm dependencies
               run: npm audit --audit-level=high
+
+    image:
+        name: Production image
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Check out the code
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+            - name: Build the production image
+              run: docker build --target prod --tag evently:ci .
+
+            - name: Smoke-test the production image
+              run: bash scripts/test-prod-image.sh evently:ci
