@@ -45,6 +45,7 @@ expect_refusal 'APP_ENV must be prod' -e APP_ENV=dev -e APP_SECRET="$secret" -e 
 expect_refusal 'APP_DEBUG must be 0' -e APP_DEBUG=1 -e APP_SECRET="$secret" -e DATABASE_URL=x
 expect_refusal 'APP_SECRET must be set' -e DATABASE_URL=x
 expect_refusal 'APP_SECRET must be set' -e APP_SECRET=short -e DATABASE_URL=x
+expect_refusal 'APP_SECRET must be set' -e APP_SECRET=0123456789abcdef0123456789abcde -e DATABASE_URL=x
 expect_refusal 'DATABASE_URL must be set' -e APP_SECRET="$secret"
 expect_refusal 'PORT must be a number' -e PORT=abc -e APP_SECRET="$secret" -e DATABASE_URL=x
 
