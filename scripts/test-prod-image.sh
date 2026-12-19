@@ -85,7 +85,7 @@ ok "schema matches the mapping"
 
 # 4. The running container
 docker run -d --name "$app" --network "$network" -p "127.0.0.1:$port:10000" \
-    -e APP_SECRET="$secret" -e DATABASE_URL="$database_url" "$image" >/dev/null
+    -e APP_SECRET="$secret" -e DATABASE_URL="$database_url" -e SYMFONY_TRUSTED_PROXIES=none "$image" >/dev/null
 
 up=no
 for _ in $(seq 1 60); do

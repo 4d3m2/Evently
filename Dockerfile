@@ -83,6 +83,7 @@ COPY .docker/prod/php-fpm-pool.conf /usr/local/etc/php-fpm.d/zz-evently.conf
 COPY .docker/prod/nginx.conf.template /etc/evently/nginx.conf.template
 COPY .docker/prod/supervisord.conf /etc/supervisord.conf
 COPY .docker/prod/entrypoint.sh /usr/local/bin/evently-entrypoint
+COPY .docker/prod/check-proxies.php /usr/local/share/evently/check-proxies.php
 
 # Only what runs. No tests and no dev tools: they never enter this stage.
 COPY --from=build /app/vendor ./vendor
