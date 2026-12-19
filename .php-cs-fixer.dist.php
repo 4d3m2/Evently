@@ -1,7 +1,7 @@
 <?php
 
 $finder = (new PhpCsFixer\Finder())
-    ->in([__DIR__.'/src', __DIR__.'/tests', __DIR__.'/demo'])
+    ->in([__DIR__.'/src', __DIR__.'/tests', __DIR__.'/demo', __DIR__.'/.docker/prod'])
 ;
 
 return (new PhpCsFixer\Config())

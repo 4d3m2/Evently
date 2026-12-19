@@ -7,4 +7,5 @@ parameters:
         - src
         - tests
         - demo
+        - .docker/prod
     tmpDir: var/cache/phpstan
