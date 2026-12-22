@@ -133,6 +133,38 @@ ok "the normal access log holds no visitor address"
 grep -q 'PROBE.*xff="203.0.113.88"' <<<"$nginx_lines" || fail "a probe request did not log the forwarded address"
 ok "a probe request logs what the proxy forwarded"
 
+# 5c. Application log: no query strings, no typed login names and no routine request lines, while the
+# audit trail and uncaught exceptions stay. The presence checks come first, so an empty log cannot pass.
+marker="zz$(openssl rand -hex 6)"
+jar=$(mktemp)
+token=$(curl -s --max-time 10 -c "$jar" "$base/login" | grep -oE '<input[^>]*name="_csrf_token"[^>]*>' | grep -oE 'value="[^"]+"' | head -n 1 | sed -E 's/value="(.*)"/\1/')
+[ -n "$token" ] || fail "no CSRF token on the login form, so the login check could not run"
+curl -s -o /dev/null --max-time 10 -b "$jar" -c "$jar" -X POST \
+    --data-urlencode "_username=$marker-user@example.com" --data-urlencode "_password=wrong-$marker-pw" \
+    --data-urlencode "_csrf_token=$token" "$base/login"
+curl -s -o /dev/null --max-time 10 "$base/no-such-page?probe=$marker-404"
+curl -s -o /dev/null --max-time 10 "$base/events?probe=$marker-events"
+rm -f "$jar"
+sleep 1
+json_lines=$(docker logs "$app" 2>&1 | grep '^{' || true)
+
+grep -q '"message":"Authenticator failed' <<<"$json_lines" || fail "the failed login was not logged (the audit trail is gone)"
+ok "a failed login is still logged"
+grep -q '"level_name":"ERROR","channel":"request"' <<<"$json_lines" || fail "an uncaught exception was not logged"
+ok "an uncaught exception is still logged"
+if grep -q "$marker" <<<"$json_lines"; then
+    fail "a query string or a typed login name reached the application log"
+fi
+ok "the application log holds no query string and no typed login name"
+if grep -q '"message":"Matched route' <<<"$json_lines"; then
+    fail "routine request lines still reach the application log"
+fi
+ok "routine request lines are not logged"
+if grep -q '"level_name":"INFO","channel":"php"' <<<"$json_lines"; then
+    fail "PHP deprecation notices still reach the application log"
+fi
+ok "PHP deprecation notices are not logged"
+
 # 5a. Demo posters. They exist only while the demo data is baked into the image.
 poster=$(docker exec "$app" sh -c 'ls /app/public/uploads/posters 2>/dev/null | head -n 1')
 if [ -z "$poster" ]; then
