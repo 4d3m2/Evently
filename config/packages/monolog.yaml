@@ -19,12 +19,22 @@ when@test:
                 level: debug
                 channels: ["!event"]
 
+
 when@prod:
     monolog:
         handlers:
+            # Audit lines (security channel, the admin controllers) and real errors. Routine request lines carry
+            # the full URL including the query string, and PHP deprecation notices are noise, so both are left out.
             main:
                 type: stream
                 path: php://stderr
                 level: info
                 formatter: monolog.formatter.json
-                channels: ["!event"]
+                channels: ["!event", "!request", "!php"]
+            # Uncaught exceptions (ERROR on the request channel) and real PHP warnings still reach the log.
+            noisy:
+                type: stream
+                path: php://stderr
+                level: warning
+                formatter: monolog.formatter.json
+                channels: ["request", "php"]
