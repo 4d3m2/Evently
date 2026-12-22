@@ -112,6 +112,27 @@ if curl -sI --max-time 10 "$base/" | grep -qi '^x-robots-tag'; then
 fi
 ok "/ sends no X-Robots-Tag"
 
+# 5b. Access log: the path only, no query string and no visitor address. A request that carries the
+# header X-Evently-Probe also logs what the platform's proxy forwarded, so that can be checked on a real deployment.
+marker="zz$(openssl rand -hex 6)"
+curl -s -o /dev/null --max-time 10 -H "X-Forwarded-For: 203.0.113.77" "$base/login?probe=$marker-query"
+curl -s -o /dev/null --max-time 10 -H "X-Evently-Probe: 1" -H "X-Forwarded-For: 203.0.113.88" "$base/login?probe=$marker-probe"
+sleep 1
+logs=$(docker logs "$app" 2>&1)
+nginx_lines=$(grep -v '^{' <<<"$logs" | grep '"GET ' || true)
+
+grep -q '/login' <<<"$nginx_lines" || fail "the access log has no line for /login, so this check could not run"
+if grep -q "$marker" <<<"$nginx_lines"; then
+    fail "a query string reached the Nginx access log"
+fi
+ok "the access log shows the path and never the query string"
+if grep -q '203.0.113.77' <<<"$nginx_lines"; then
+    fail "a forwarded visitor address reached the normal access log"
+fi
+ok "the normal access log holds no visitor address"
+grep -q 'PROBE.*xff="203.0.113.88"' <<<"$nginx_lines" || fail "a probe request did not log the forwarded address"
+ok "a probe request logs what the proxy forwarded"
+
 # 5a. Demo posters. They exist only while the demo data is baked into the image.
 poster=$(docker exec "$app" sh -c 'ls /app/public/uploads/posters 2>/dev/null | head -n 1')
 if [ -z "$poster" ]; then

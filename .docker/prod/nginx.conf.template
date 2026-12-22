@@ -12,8 +12,29 @@ http {
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
     server_tokens off;
-    access_log /dev/stdout;
     sendfile on;
+
+    # Access log: the PATH only. A query string can hold what a visitor typed. No visitor address either.
+    map $request_uri $log_path {
+        "~^(?<pathonly>[^?]*)" $pathonly;
+        default $request_uri;
+    }
+
+    # A request with the header X-Evently-Probe is logged with the forwarding headers too. Only the
+    # request that carries the header is affected, so visitors are never logged with their address.
+    map $http_x_evently_probe $is_probe {
+        default 1;
+        "" 0;
+    }
+    map $is_probe $is_not_probe {
+        1 0;
+        0 1;
+    }
+
+    log_format evently '$time_iso8601 "$request_method $log_path" $status $body_bytes_sent';
+    log_format evently_probe '$time_iso8601 PROBE peer=$remote_addr xff="$http_x_forwarded_for" xfp="$http_x_forwarded_proto" cfip="$http_cf_connecting_ip" "$request_method $log_path" $status';
+    access_log /dev/stdout evently if=$is_not_probe;
+    access_log /dev/stdout evently_probe if=$is_probe;
 
     server {
         listen 0.0.0.0:__PORT__;
