@@ -69,6 +69,17 @@ check_static /favicon.svg 'image/svg+xml'
 count="$(curl -sI "$base/" | grep -ci '^x-content-type-options:')"
 if [ "$count" -eq 1 ]; then pass "/ sends nosniff exactly once"; else fail "/ sends nosniff $count times"; fi
 
+# Strict-Transport-Security belongs on HTTPS responses only, and only once (Render's edge adds none).
+hsts_count="$(curl -sI "$base/" | grep -ci '^strict-transport-security:')"
+case "$base" in
+    https://*)
+        if [ "$hsts_count" -eq 1 ]; then pass "/ sends HSTS exactly once"; else fail "/ sends HSTS $hsts_count times (expected 1)"; fi
+        ;;
+    *)
+        if [ "$hsts_count" -eq 0 ]; then pass "/ sends no HSTS over plain HTTP"; else fail "/ sends HSTS over plain HTTP"; fi
+        ;;
+esac
+
 if [ "$failures" -gt 0 ]; then
     echo "$failures check(s) failed."
     exit 1

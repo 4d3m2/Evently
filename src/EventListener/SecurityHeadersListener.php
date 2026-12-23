@@ -35,6 +35,9 @@ final class SecurityHeadersListener
         $nonce = $event->getRequest()->attributes->get(self::NONCE_ATTRIBUTE);
         $headers = $event->getResponse()->headers;
 
+        if ($event->getRequest()->isSecure()) {
+            $headers->set('Strict-Transport-Security', 'max-age=86400');
+        }
         // No nonce (should not happen) means a policy without one: scripts fail closed.
         $headers->set('Content-Security-Policy', ContentSecurityPolicy::build(\is_string($nonce) ? $nonce : null));
         $headers->set('X-Content-Type-Options', 'nosniff');
