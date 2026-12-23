@@ -43,6 +43,12 @@ http {
 
         client_max_body_size 3m;
 
+        location = /build.txt {
+            add_header Cache-Control "no-store" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            try_files $uri =404;
+        }
+
         location ^~ /uploads/ {
             location ~ "^/uploads/posters/[0-9a-f]{32}\.(jpg|png|webp)$" {
                 add_header X-Content-Type-Options "nosniff" always;

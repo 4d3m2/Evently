@@ -9,35 +9,43 @@ on:
 permissions:
     contents: read
 
-# Two publishes at once would race for the same package. Let the running one finish.
-concurrency:
-    group: publish-image
-    cancel-in-progress: false
-
 jobs:
     publish:
         name: Build, test and publish the image
+        if: github.ref == 'refs/heads/main'
+        concurrency:
+            group: publish-image
+            cancel-in-progress: false
         runs-on: ubuntu-latest
         timeout-minutes: 25
         permissions:
             contents: read
             packages: write
+        env:
+            IMAGE: ghcr.io/4d3m2/evently
+            BUILD_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        outputs:
+            image: ${{ steps.release.outputs.image }}
+            build_id: ${{ steps.release.outputs.build_id }}
         steps:
             - name: Check out the code
               uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-            - name: Work out the image name
-              run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/evently" >> "$GITHUB_ENV"
+              with:
+                  persist-credentials: false
 
             - name: Build the production image
               run: |
                   docker build --target prod \
+                      --build-arg "BUILD_ID=$BUILD_ID" \
                       --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
                       --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
                       --tag "${IMAGE}:${GITHUB_SHA}" .
 
             - name: Smoke-test the image that will be published
-              run: bash scripts/test-prod-image.sh "${IMAGE}:${GITHUB_SHA}"
+              run: |
+                  revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$GITHUB_SHA")
+                  test "$revision" = "$GITHUB_SHA"
+                  bash scripts/test-prod-image.sh "$IMAGE:$GITHUB_SHA" "$BUILD_ID"
 
             - name: Log in to GitHub Container Registry
               env:
@@ -47,5 +55,47 @@ jobs:
             - name: Push the image
               run: docker push "${IMAGE}:${GITHUB_SHA}"
 
-            - name: Show the digest
-              run: docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${GITHUB_SHA}"
+            - name: Record the tested release
+              id: release
+              run: |
+                  ref=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+                  [[ "$ref" == "$IMAGE@"* && "${ref#*@}" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+                  echo "image=$ref" >> "$GITHUB_OUTPUT"
+                  echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+                  printf 'Commit: %s\n\nImage: %s\n\nBuild: %s\n' "$GITHUB_SHA" "$ref" "$BUILD_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    deploy:
+        name: Approve and verify production
+        needs: publish
+        if: github.ref == 'refs/heads/main'
+        environment:
+            name: production
+            url: https://eventlyatsha256.onrender.com
+        concurrency:
+            group: production-deploy
+            cancel-in-progress: false
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - name: Check out the approved commit
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+              with:
+                  persist-credentials: false
+
+            - name: Read main after approval
+              id: main
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+                  echo "sha=$head_sha" >> "$GITHUB_OUTPUT"
+
+            - name: Request the approved digest and verify the live build
+              env:
+                  MAIN_SHA: ${{ steps.main.outputs.sha }}
+                  IMAGE_REF: ${{ needs.publish.outputs.image }}
+                  BUILD_ID: ${{ needs.publish.outputs.build_id }}
+                  RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+              run: bash scripts/deploy-render.sh
