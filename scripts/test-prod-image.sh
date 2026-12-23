@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the production image. Usage: scripts/test-prod-image.sh [image]
+# Smoke test of the production image. Usage: scripts/test-prod-image.sh [image] [expected-build-id]
 # Needs Docker. Uses throwaway credentials and removes its own network and containers.
 set -euo pipefail
 
@@ -97,6 +97,14 @@ for _ in $(seq 1 60); do
 done
 [ "$up" = yes ] || fail "the container did not answer on / within 30 seconds"
 ok "the container answers"
+
+if [ -n "${2:-}" ]; then
+    build=$(curl -fsS --max-time 10 "$base/build.txt")
+    [ "$build" = "$2" ] || fail "unexpected build identifier"
+    headers=$(curl -fsSI --max-time 10 "$base/build.txt")
+    grep -qi '^cache-control: no-store' <<<"$headers" || fail "build identifier may be cached"
+    ok "the expected build identifier is served with no-store"
+fi
 
 docker exec "$app" ps -o user,args | grep -q '^app .*php-fpm: pool www' || fail "PHP workers do not run as user app"
 ok "PHP workers run as user app"

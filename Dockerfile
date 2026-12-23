@@ -100,6 +100,10 @@ COPY --from=build --chown=app:app /app/var ./var
 # Uploads are written by PHP (user app) and read by Nginx (user nginx).
 RUN mkdir -p public/uploads/posters && chown -R app:app public/uploads
 
+# Public release identifier, unique even when Actions rebuilds the same commit.
+ARG BUILD_ID=local
+RUN printf '%s\n' "$BUILD_ID" > public/build.txt
+
 ENV APP_ENV=prod \
     APP_DEBUG=0 \
     PORT=10000
