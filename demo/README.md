@@ -1,46 +1,34 @@
 # Demo data
 
-Fictional data for the live demo: 6 venues, 14 events (2 of them drafts), 25 clients and 75 reservations,
-plus one generated poster per event. Nothing in `demo/` is used by the application itself.
+The fictional catalog contains 6 venues, 14 events (2 drafts), 30 ticket types, 25 clients and 75 reservations.
+Each event has a generated poster. The application serves the results without loading the seed scripts.
 
-| File | Purpose |
-|---|---|
-| `lib.php` | The catalog (venues, events, ticket types) and the poster generator. Plain PHP, no framework. |
-| `posters.php` | Writes the posters. Runs during the image build and is not part of the image. |
-| `seed.php`, `seed_data.php` | One-off script that fills an EMPTY database. Never runs inside the production container. |
+| File                        | Purpose                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `lib.php`                   | The catalog (venues, events, ticket types) and the poster generator. Plain PHP, no framework.                           |
+| `posters.php`               | Writes the posters. Runs during the image build and is not part of the image.                                           |
+| `seed.php`, `seed_data.php` | Create the catalog and clients in a database with no venues or events. These scripts stay outside the production image. |
 
 ## Create the data
 
-1. Migrate the database.
-2. Create the administrator with `app:create-admin` (the only way to get `ROLE_ADMIN`). Run it from the
-   production image, so no SQL parameters or password hashes are printed.
-3. Run the seed. It prints the host and database name and asks you to type the database name before it writes.
-   It asks for a password for `demo.client@example.com` with hidden input. Leave it empty for no demo login.
+Use the [local setup](../README.md) for the laptop. For a separately authorized initial deployment, follow
+[controlled database maintenance](../docs/deployment.md). The administrator is created separately.
+Confirm the printed host and database before continuing. The seed refuses a catalog that already contains
+a venue or event. Keep the chosen passwords in a password manager. There is no password reset flow.
 
-        docker compose exec -e DATABASE_URL='postgresql://...' php php demo/seed.php
-
-The seed refuses to run when any venue or event exists. Every address uses `example.com`. No password is stored in
-the repository, and there is no password reset yet: write the demo passwords down when you type them.
+Dates are calculated when the seed runs. If the events have started, they disappear from the upcoming
+catalog. Publish a new future event for the [demonstration](../docs/demonstration.md).
 
 ## Posters
 
-The Dockerfile `build` stage generates them (three lines under the comment `Demo posters`) and the image serves
-them from `/uploads/posters/`. Uploads made through the admin are NOT durable on Render's free tier, because its
-filesystem is erased on every restart, spin-down and redeploy. The baked posters come back each time.
+The Dockerfile `build` stage generates images for `/uploads/posters/`. Locally, rerun
+`docker compose exec php php demo/posters.php public/uploads/posters` to restore missing demo PNGs.
+This command leaves database records alone. Render restores baked posters after a restart, spin-down or
+redeploy. New uploads made through the admin can disappear.
 
 ## Remove it after the demo
 
-1. Code: `git revert -m 1 <merge commit of the demo-data pull request>` removes the posters, the seed, the tests and
-   the CI check in one commit. Or delete the three Dockerfile lines for the posters only.
-2. Data, on a database that holds nothing but demo data (this deletes ALL reservations, events and venues, and every
-   `@example.com` account that is not an administrator; use a real address for your own admin):
-
-        BEGIN;
-        DELETE FROM reservation;
-        DELETE FROM ticket_type;
-        DELETE FROM event;
-        DELETE FROM venue;
-        DELETE FROM app_user WHERE email LIKE '%@example.com' AND roles::text NOT LIKE '%ROLE_ADMIN%';
-        COMMIT;
-
-3. If events remain after the posters are removed from the image: `UPDATE event SET poster_filename = NULL;`
+Unpublish demonstration events to hide them from the catalog and keep their reservation history. Removing
+the poster generation step in the Dockerfile affects future builds only. Review the affected event records
+before removing files. A shared database can contain real reservations and manually created events, so
+back it up and review any permanent cleanup separately.

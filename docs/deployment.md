@@ -67,6 +67,7 @@ scripts/check-headers.sh https://eventlyatsha256.onrender.com
 
 ## Troubleshooting
 
+- **Render says Auto-Deploy is disabled** — Evently uses a prebuilt GHCR image. GitHub Actions triggers the hook after approval. Render's [native auto-deploy setting](https://render.com/docs/deploys#automatic-deploys) requires a connected Git provider and may be absent here. Leave the settings alone and verify the deployment event and live build ID.
 - **No review button** — Check the branch, publication result and pending job. A failed smoke test or push blocks deployment. Only future runs using the protected job can request review.
 - **Hook rejected or timed out** — Verify the environment secret and repository name. Inspect Render before retrying. A timeout can follow a successful request. Cancelling Actions does not cancel a Render deployment.
 - **Old build or 502** — Check deploy events, PHP-FPM readiness, proxy settings and Neon connectivity. A free service may take time to wake up. A working old homepage alone does not confirm a release. If verification fails, inspect the service before deciding to roll back.
