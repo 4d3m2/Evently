@@ -28,6 +28,10 @@ curl() {
             # Let real curl encode the supplied URL while disabling all network protocols.
             local url
             url=$(command curl "$@" --proto '=file' --write-out '%{url_effective}' || true)
+            # curl 8.18 emits lowercase hex escapes and 8.24 emits uppercase.
+            # Normalize only the escapes so the key and parameter names stay case-sensitive.
+            url=${url//%2f/%2F}
+            url=${url//%3a/%3A}
             [[ $url == "$EXPECTED_URL" ]] || return 1
             [[ ${STATUS:-} != timeout ]] || return 28
             echo "${STATUS:-200}"
